@@ -31,6 +31,12 @@ require __DIR__ . '/partials/head.php';
         <h3>Карта не подключена</h3>
       </div>
     </div>
+    <div class="map-timeline" id="map-timeline" hidden>
+      <label for="map-time-slider">Время на карте</label>
+      <input type="range" id="map-time-slider" min="0" max="0" value="0" step="1" aria-label="Перемотка времени на карте">
+      <output id="map-time-label" for="map-time-slider"></output>
+      <button type="button" class="btn ghost sm" id="map-time-reset">Сейчас</button>
+    </div>
   </section>
 
 <section class="panel dashboard-charts">

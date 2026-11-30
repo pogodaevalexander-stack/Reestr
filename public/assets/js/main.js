@@ -103,76 +103,143 @@ function drawMonthlyChart(canvas, rows, key, color, max) {
 }
 
 /* ---------- карта ---------- */
-async function initMap() {
- if (typeof ymaps === 'undefined') {
-  showFallback('Скрипт Яндекс Карт не загрузился. Проверьте интернет-соединение и корректность ключа API.');
-  return;
+function sortableTime(value) {
+  return value ? String(value).trim().replace(' ', 'T').slice(0, 19) : '';
 }
-await new Promise((resolve) => ymaps.ready(resolve));
 
-let data;
-try {
-  data = (await api({ action: 'map' })).data;
-} catch (e) {
-  showFallback(e.message);
-  return;
+function timeMs(value) {
+  const text = sortableTime(value);
+  if (!text) return null;
+  const ms = new Date(text).getTime();
+  return Number.isNaN(ms) ? null : ms;
 }
+
+async function initMap() {
+  if (typeof ymaps === 'undefined') {
+    showFallback('Скрипт Яндекс Карт не загрузился. Проверьте интернет-соединение и корректность ключа API.');
+    return;
+  }
+  await new Promise((resolve) => ymaps.ready(resolve));
+
+  let data;
+  try {
+    data = (await api({ action: 'map' })).data;
+  } catch (e) {
+    showFallback(e.message);
+    return;
+  }
 
   const map = new ymaps.Map('map',
     { center: window.YMAPS.center, zoom: window.YMAPS.zoom },
     { controls: ['zoomControl'], restrictMapArea: window.YMAPS.bounds });
   state.map = map;
 
+  // Каждая позиция ползунка — момент, когда на карте что-то изменилось.
+  const timeline = [...new Set([
+    ...data.outages.flatMap((o) => [sortableTime(o.actual_start), sortableTime(o.closed_at)]),
+    ...data.appeals.flatMap((a) => [sortableTime(a.call_at), sortableTime(a.deleted_at)]),
+    sortableTime(data.now),
+  ].filter(Boolean))].sort();
+
   const mk = (o, color, html) => new ymaps.Placemark([o.lat, o.lng],
     { balloonContent: html, hintContent: o.address },
     { iconColor: color, preset: 'islands#circleDotIcon' });
 
-  const cShutdown = new ymaps.GeoObjectCollection();
-  const cDamage = new ymaps.GeoObjectCollection();
-  const cImprovement = new ymaps.GeoObjectCollection();
-  const cCall = new ymaps.GeoObjectCollection();
-  let noCoords = 0;
-  let outsideOmsk = 0;
   const isInOmsk = (lat, lng) => {
     const [[south, west], [north, east]] = window.YMAPS.bounds;
     return lat >= south && lat <= north && lng >= west && lng <= east;
   };
 
-  data.outages.forEach((o) => {
-    if (o.lat == null || o.lng == null) { noCoords++; return; }
-    if (!isInOmsk(Number(o.lat), Number(o.lng))) { outsideOmsk++; return; }
-    const t = TYPE[o.type] || TYPE.shutdown;
-    const collection = o.type === 'damage' ? cDamage : (o.type === 'improvement' ? cImprovement : cShutdown);
-    collection.add(mk(o, t.color,
-      `<div class="mbal"><b>${esc(o.address)}</b>`
-      + `<span class="mbal-tag" style="--c:${t.color}">${t.label} · отключено</span>`
-      + `<span class="mbal-id mono">#${o.id}${o.reason ? ' · ' + esc(o.reason) : ''}</span></div>`));
-  });
-
-  // --- Обращения: только «горячие» адреса (> 3 звонков) ---
-  (data.hot_appeals || []).forEach((g) => {
-    if (g.lat == null || g.lng == null) { noCoords++; return; }
-    if (!isInOmsk(Number(g.lat), Number(g.lng))) { outsideOmsk++; return; }
-
-    cCall.add(mk(
-      { lat: g.lat, lng: g.lng, address: g.address },
-      CALL_COLOR,
-      `<div class="mbal">`
-      + `<b>${esc(g.address)}</b>`
-      + `<span class="mbal-tag" style="--c:${CALL_COLOR}">звонков: ${g.calls} · последний ${fmtDT(g.last_call_at)}</span>`
-      + (g.last_fio ? `<span class="mbal-id mono">${esc(g.last_fio)}${g.last_phone ? ' · ' + esc(g.last_phone) : ''}</span>` : '')
-      + `</div>`
-    ));
-  });
-
-  map.geoObjects.add(cShutdown);
-  map.geoObjects.add(cDamage);
-  map.geoObjects.add(cImprovement);
-  map.geoObjects.add(cCall);
-
-  const all = [...cShutdown.getAll(), ...cDamage.getAll(), ...cImprovement.getAll(), ...cCall.getAll()];
+  const slider = $('#map-time-slider');
+  const label = $('#map-time-label');
+  const timelineBox = $('#map-timeline');
   const note = $('#map-note');
-  if (note) note.textContent = `${all.length} объектов на карте` + (noCoords ? ` · ${noCoords} без координат` : '') + (outsideOmsk ? ` · ${outsideOmsk} вне Омска` : '');
+
+  if (timeline.length > 1 && slider) {
+    slider.min = '0';
+    slider.max = String(timeline.length - 1);
+    slider.value = String(timeline.length - 1);
+    if (timelineBox) timelineBox.hidden = false;
+    slider.addEventListener('input', () => renderMapAt(Number(slider.value)));
+    const reset = $('#map-time-reset');
+    if (reset) reset.addEventListener('click', () => {
+      slider.value = String(timeline.length - 1);
+      renderMapAt(Number(slider.value));
+    });
+  }
+
+  function renderMapAt(index) {
+    const at = timeline[Math.max(0, Math.min(index, timeline.length - 1))] || '';
+    const atMs = timeMs(at);
+
+    const cShutdown = new ymaps.GeoObjectCollection();
+    const cDamage = new ymaps.GeoObjectCollection();
+    const cImprovement = new ymaps.GeoObjectCollection();
+    const cCall = new ymaps.GeoObjectCollection();
+    let noCoords = 0;
+    let outsideOmsk = 0;
+
+    data.outages.forEach((o) => {
+      const start = timeMs(o.actual_start);
+      const end = timeMs(o.closed_at);
+      if (atMs !== null && start !== null && start > atMs) return;
+      if (atMs !== null && end !== null && end <= atMs) return;
+      if (o.lat == null || o.lng == null) { noCoords++; return; }
+      if (!isInOmsk(Number(o.lat), Number(o.lng))) { outsideOmsk++; return; }
+      const t = TYPE[o.type] || TYPE.shutdown;
+      const collection = o.type === 'damage' ? cDamage : (o.type === 'improvement' ? cImprovement : cShutdown);
+      collection.add(mk(o, t.color,
+        `<div class="mbal"><b>${esc(o.address)}</b>`
+        + `<span class="mbal-tag" style="--c:${t.color}">${t.label} · отключено</span>`
+        + `<span class="mbal-id mono">#${o.id}${o.reason ? ' · ' + esc(o.reason) : ''}</span></div>`));
+    });
+
+    // Обращения: «горячие» адреса (> 3 звонков к выбранному моменту).
+    const groups = new Map();
+    data.appeals.forEach((a) => {
+      const call = timeMs(a.call_at);
+      const deleted = timeMs(a.deleted_at);
+      if (atMs !== null && call !== null && call > atMs) return;
+      if (atMs !== null && deleted !== null && deleted <= atMs) return;
+      if (a.lat == null || a.lng == null) { noCoords++; return; }
+      if (!isInOmsk(Number(a.lat), Number(a.lng))) { outsideOmsk++; return; }
+      const key = `${a.address}|${a.lat}|${a.lng}`;
+      if (!groups.has(key)) {
+        groups.set(key, { address: a.address, lat: a.lat, lng: a.lng, calls: 0, last: null });
+      }
+      const group = groups.get(key);
+      group.calls++;
+      if (!group.last || (call !== null && call > timeMs(group.last.call_at))) group.last = a;
+    });
+
+    groups.forEach((g) => {
+      if (g.calls <= 3) return;
+      cCall.add(mk(
+        { lat: g.lat, lng: g.lng, address: g.address },
+        CALL_COLOR,
+        `<div class="mbal">`
+        + `<b>${esc(g.address)}</b>`
+        + `<span class="mbal-tag" style="--c:${CALL_COLOR}">звонков: ${g.calls} · последний ${fmtDT(g.last?.call_at)}</span>`
+        + (g.last?.fio ? `<span class="mbal-id mono">${esc(g.last.fio)}${g.last.phone ? ' · ' + esc(g.last.phone) : ''}</span>` : '')
+        + `</div>`
+      ));
+    });
+
+    map.geoObjects.removeAll();
+    map.geoObjects.add(cShutdown);
+    map.geoObjects.add(cDamage);
+    map.geoObjects.add(cImprovement);
+    map.geoObjects.add(cCall);
+
+    const total = cShutdown.getAll().length + cDamage.getAll().length
+      + cImprovement.getAll().length + cCall.getAll().length;
+    const suffix = (noCoords ? ` · ${noCoords} без координат` : '')
+      + (outsideOmsk ? ` · ${outsideOmsk} вне Омска` : '');
+    if (note) note.textContent = `${total} объектов` + (at ? ` на ${fmtDT(at)}` : ' на карте') + suffix;
+    if (label) label.textContent = at ? fmtDT(at) : '—';
+  }
+
+  renderMapAt(Number(slider ? slider.value : 0));
 }
 
 function showFallback(msg) {

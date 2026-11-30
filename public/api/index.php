@@ -166,35 +166,95 @@ try {
         case 'map': {
             $pdo = Database::pdo();
 
-            // Отключения + благоустройства: все активные, с координатами.
+            $houses = [];
+            foreach ($pdo->query('SELECT id, address, lat, lng FROM houses')->fetchAll() as $house) {
+                $houses[(int)$house['id']] = $house;
+            }
+
+            // Отключения + благоустройства: активные записи с координатами.
             $outages = $pdo->query("
-                SELECT o.id, o.type, o.reason, h.address, h.lat, h.lng
+                SELECT o.id, o.type, o.reason, o.actual_start, h.address, h.lat, h.lng
                 FROM outages o
                 JOIN houses h ON h.id = o.house_id
                 WHERE o.is_active = 1
                 AND h.lat IS NOT NULL AND h.lng IS NOT NULL
             ")->fetchAll();
+            foreach ($outages as &$outage) $outage['closed_at'] = null;
+            unset($outage);
 
-            // «Горячие» адреса обращений: > 3 звонков с одного адреса.
-            $hotAppeals = $pdo->query("
-                SELECT
-                    a.address,
-                    a.lat,
-                    a.lng,
-                    COUNT(*) AS calls,
-                    MAX(a.call_at) AS last_call_at,
-                    SUBSTRING_INDEX(GROUP_CONCAT(a.fio   ORDER BY a.call_at DESC SEPARATOR '||'), '||', 1) AS last_fio,
-                    SUBSTRING_INDEX(GROUP_CONCAT(a.phone ORDER BY a.call_at DESC SEPARATOR '||'), '||', 1) AS last_phone
-                FROM appeals a
-                WHERE a.lat IS NOT NULL AND a.lng IS NOT NULL
-                GROUP BY a.address, a.lat, a.lng
-                HAVING COUNT(*) > 3
-                ORDER BY calls DESC
+            // Закрытые отключения удаляются из таблицы — восстанавливаем их из журнала действий.
+            $closedOutages = $pdo->query("
+                SELECT entity_id, created_at, details
+                FROM audit_log
+                WHERE entity = 'outage' AND action IN ('close', 'delete')
+                  AND entity_id IS NOT NULL AND details IS NOT NULL
+                ORDER BY created_at ASC
             ")->fetchAll();
+            $seenOutages = [];
+            foreach ($closedOutages as $event) {
+                $id = (int)$event['entity_id'];
+                if (isset($seenOutages[$id])) continue;
+                $details = json_decode((string)$event['details'], true);
+                $before = is_array($details['before'] ?? null) ? $details['before'] : null;
+                if ($before === null) continue;
+                $house = $houses[(int)($before['house_id'] ?? 0)] ?? null;
+                $address = (string)($before['address'] ?? ($house['address'] ?? ''));
+                $lat = $before['lat'] ?? ($house['lat'] ?? null);
+                $lng = $before['lng'] ?? ($house['lng'] ?? null);
+                if ($lat === null || $lng === null) continue;
+                $seenOutages[$id] = true;
+                $outages[] = [
+                    'id'           => $id,
+                    'type'         => (string)($before['type'] ?? 'shutdown'),
+                    'reason'       => $before['reason'] ?? null,
+                    'actual_start' => $before['actual_start'] ?? null,
+                    'address'      => $address,
+                    'lat'          => $lat,
+                    'lng'          => $lng,
+                    'closed_at'    => $event['created_at'],
+                ];
+            }
+
+            // Обращения с координатами: по ним клиент считает «горячие» адреса на нужный момент.
+            $appeals = $pdo->query("
+                SELECT id, address, lat, lng, fio, phone, call_at, closed_at, NULL AS deleted_at
+                FROM appeals
+                WHERE lat IS NOT NULL AND lng IS NOT NULL
+            ")->fetchAll();
+            $appealIds = array_map('intval', array_column($appeals, 'id'));
+
+            // Удалённые обращения тоже доступны только в журнале действий.
+            $deletedAppeals = $pdo->query("
+                SELECT entity_id, created_at, details
+                FROM audit_log
+                WHERE entity = 'appeal' AND action = 'delete'
+                  AND entity_id IS NOT NULL AND details IS NOT NULL
+                ORDER BY created_at ASC
+            ")->fetchAll();
+            foreach ($deletedAppeals as $event) {
+                $id = (int)$event['entity_id'];
+                if (in_array($id, $appealIds, true)) continue;
+                $details = json_decode((string)$event['details'], true);
+                $before = is_array($details['before'] ?? null) ? $details['before'] : null;
+                if ($before === null || ($before['lat'] ?? null) === null || ($before['lng'] ?? null) === null) continue;
+                $appealIds[] = $id;
+                $appeals[] = [
+                    'id'         => $id,
+                    'address'    => (string)($before['address'] ?? ''),
+                    'lat'        => $before['lat'],
+                    'lng'        => $before['lng'],
+                    'fio'        => (string)($before['fio'] ?? ''),
+                    'phone'      => (string)($before['phone'] ?? ''),
+                    'call_at'    => $before['call_at'] ?? null,
+                    'closed_at'  => $before['closed_at'] ?? null,
+                    'deleted_at' => $event['created_at'],
+                ];
+            }
 
             json_response(['ok' => true, 'data' => [
-                'outages'     => $outages,
-                'hot_appeals' => $hotAppeals,
+                'outages' => $outages,
+                'appeals' => $appeals,
+                'now'     => date('Y-m-d H:i:s'),
             ]]);
         }
         break;

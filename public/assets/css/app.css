@@ -247,6 +247,15 @@ body[data-page="admin_audit"] .panel { position: relative; z-index: 10; overflow
 .map-fallback h3 { font: 500 15px var(--font-display); color: var(--ink); }
 .map-fallback code { font-family: var(--font-mono); background: #f1f1f3; padding: 1px 6px; border-radius: 6px; font-size: 12px; }
 
+.map-timeline {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 16px; border-top: 1px dashed var(--line);
+}
+.map-timeline[hidden] { display: none; }
+.map-timeline label { font: 600 12px var(--font-body); color: var(--muted); white-space: nowrap; }
+.map-timeline input[type="range"] { flex: 1; min-width: 80px; accent-color: var(--red); cursor: pointer; }
+.map-timeline output { font: 500 12px var(--font-mono); color: var(--ink); white-space: nowrap; }
+
 .legend { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip {
   display: flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 99px;
