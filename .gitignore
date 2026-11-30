@@ -19,3 +19,6 @@ Thumbs.db
 /archive/*.jsonl
 /archive/.archive.lock
 /archive/.last-run
+
+# Local installers
+/*.exe

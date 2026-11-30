@@ -62,10 +62,12 @@ window.APP = {
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h17M8 16v-4M13 16V8M18 16V4"/></svg>
       <span>Статистика</span>
     </a>
+    <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
     <a class="nav-item<?= $page === 'archive' ? ' is-active' : '' ?>" href="<?= BASE ?>/archive.php">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v4H4zM5 8v12h14V8M9 12h6M9 16h6"/></svg>
       <span>Архив</span>
     </a>
+    <?php endif; ?>
     <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
     <a class="nav-item<?= $page === 'admin_audit' ? ' is-active' : '' ?>" href="<?= BASE ?>/admin_audit.php">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>

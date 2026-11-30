@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../src/bootstrap.php';
-require_auth();
+require_admin();
 $page = 'archive';
 $pageTitle = 'Архив';
 $directory = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'archive';
