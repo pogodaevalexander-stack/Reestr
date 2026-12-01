@@ -360,6 +360,21 @@ select { padding: 9px 10px; font-weight: 600; font-size: 13px; cursor: pointer; 
   color: var(--muted); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--line);
   vertical-align: bottom; white-space: normal; line-height: 1.35;
 }
+/* Сортировка таблиц: клик по заголовку */
+.tbl th.sortable,
+.account-table th.sortable { cursor: pointer; user-select: none; }
+.tbl th.sortable:hover,
+.account-table th.sortable:hover { color: var(--ink); }
+.tbl th.sortable::after,
+.account-table th.sortable::after {
+  content: '↕'; margin-left: 6px; font-size: 10px; opacity: .38; letter-spacing: 0;
+}
+.tbl th.sortable[data-sort-dir="asc"]::after,
+.account-table th.sortable[data-sort-dir="asc"]::after { content: '▲'; opacity: .9; color: var(--blue); }
+.tbl th.sortable[data-sort-dir="desc"]::after,
+.account-table th.sortable[data-sort-dir="desc"]::after { content: '▼'; opacity: .9; color: var(--blue); }
+.tbl th.sortable:focus-visible,
+.account-table th.sortable:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f2; vertical-align: middle; overflow-wrap: anywhere; }
 .appeals-panel .tbl th, .appeals-panel .tbl td,
 .outages-panel .tbl th, .outages-panel .tbl td,

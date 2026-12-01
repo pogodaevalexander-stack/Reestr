@@ -26,7 +26,7 @@ require __DIR__ . '/partials/head.php';
         </div>
       </div>
     </div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Дата и время</th><th>Пользователь</th><th>Действие</th><th>Запись</th><th>Изменения</th></tr></thead><tbody id="st-audit"><tr><td colspan="5" class="empty">Загружаем…</td></tr></tbody></table></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th data-sort="date">Дата и время</th><th data-sort="text">Пользователь</th><th data-sort="text">Действие</th><th data-sort="text">Запись</th><th data-sort="text">Изменения</th></tr></thead><tbody id="st-audit"><tr><td colspan="5" class="empty">Загружаем…</td></tr></tbody></table></div>
   </section>
 </div>
 <?php require __DIR__ . '/partials/footer.php'; ?>

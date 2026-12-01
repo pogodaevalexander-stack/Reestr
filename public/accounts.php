@@ -140,7 +140,7 @@ require __DIR__ . '/partials/head.php';
   <div class="account-table-wrap">
     <table class="account-table">
       <thead>
-        <tr><th>Логин</th><th>ФИО</th><th>Роль</th><th>Действия</th></tr>
+        <tr><th data-sort="text">Логин</th><th data-sort="text">ФИО</th><th data-sort="text">Роль</th><th data-sort="off">Действия</th></tr>
       </thead>
       <tbody>
       <?php foreach ($accounts as $account): ?>

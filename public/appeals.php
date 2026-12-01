@@ -77,16 +77,16 @@ require __DIR__ . '/partials/head.php';
         </colgroup>
         <thead>
           <tr>
-            <th>Дата звонка</th>
-            <th>Статус</th>
-            <th>Номер</th>
-            <th>Адрес</th>
-            <th>ФИО заявителя</th>
-            <th>Телефон</th>
-            <th>Тип</th>
-            <th>Оператор</th>
-            <th>Создано</th>
-            <th>Изменено</th>
+            <th data-sort="date">Дата звонка</th>
+            <th data-sort="text">Статус</th>
+            <th data-sort="number">Номер</th>
+            <th data-sort="text">Адрес</th>
+            <th data-sort="text">ФИО заявителя</th>
+            <th data-sort="text">Телефон</th>
+            <th data-sort="text">Тип</th>
+            <th data-sort="text">Оператор</th>
+            <th data-sort="date">Создано</th>
+            <th data-sort="date">Изменено</th>
           </tr>
         </thead>
         <tbody></tbody>

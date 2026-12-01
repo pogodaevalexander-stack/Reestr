@@ -81,16 +81,16 @@ require __DIR__ . '/partials/head.php';
       <table class="tbl" id="ar-table">
         <thead>
           <tr>
-            <th>Дата архива</th>
-            <th>Раздел</th>
-            <th>Статус</th>
-            <th>Номер</th>
-            <th>Дата записи</th>
-            <th>Адрес</th>
-            <th>Заявитель</th>
-            <th>Телефон</th>
-            <th>Описание</th>
-            <th>Оператор</th>
+            <th data-sort="date">Дата архива</th>
+            <th data-sort="text">Раздел</th>
+            <th data-sort="text">Статус</th>
+            <th data-sort="number">Номер</th>
+            <th data-sort="date">Дата записи</th>
+            <th data-sort="text">Адрес</th>
+            <th data-sort="text">Заявитель</th>
+            <th data-sort="text">Телефон</th>
+            <th data-sort="text">Описание</th>
+            <th data-sort="text">Оператор</th>
           </tr>
         </thead>
         <tbody><tr><td colspan="10" class="empty">Загружаем…</td></tr></tbody>

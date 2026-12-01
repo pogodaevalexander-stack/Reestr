@@ -60,7 +60,7 @@ require __DIR__ . '/partials/head.php';
     </div>
     <div class="tbl-wrap">
       <table class="tbl" id="ot-table">
-        <thead><tr><th>Номер</th><th>Статус</th><th>Адрес</th><th>Тип</th><th>Причина</th><th>МКД</th><th>Соц. объекты</th><th>Прочее</th><th>Оператор</th><th>План. начало</th><th>Факт. начало</th><th>План. конец</th><th></th></tr></thead>
+        <thead><tr><th data-sort="number">Номер</th><th data-sort="text">Статус</th><th data-sort="text">Адрес</th><th data-sort="text">Тип</th><th data-sort="text">Причина</th><th data-sort="number">МКД</th><th data-sort="number">Соц. объекты</th><th data-sort="number">Прочее</th><th data-sort="text">Оператор</th><th data-sort="date">План. начало</th><th data-sort="date">Факт. начало</th><th data-sort="date">План. конец</th><th data-sort="off"></th></tr></thead>
         <tbody></tbody>
       </table>
     </div>

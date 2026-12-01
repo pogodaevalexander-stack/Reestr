@@ -229,10 +229,163 @@ class AddressSuggest {
   }
 }
 
+/* ---------- сортировка таблиц по столбцам ----------
+   Клик по заголовку сортирует таблицу (повторный клик меняет направление).
+   Тип можно задать атрибутом data-sort="text|number|date|off" на <th>;
+   если он не указан, тип определяется автоматически по значениям ячеек.
+   Отдельная ячейка может задать своё значение через data-sort-value. */
+const tableSortState = new WeakMap();
+const SORT_DATE_RE = /^(\d{2})\.(\d{2})\.(\d{2,4})(?:\s+(\d{1,2}):(\d{2}))?$/;
+
+function sortCellText(cell) {
+  return (cell?.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+function sortParseNumber(text) {
+  const cleaned = String(text).replace(/[\s\u00a0]/g, '').replace(',', '.');
+  if (!/^[-+]?\d+(?:\.\d+)?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) ? value : null;
+}
+
+function sortParseDate(text) {
+  const value = String(text);
+  const match = value.match(SORT_DATE_RE);
+  if (match) {
+    let year = Number(match[3]);
+    if (year < 100) year += 2000;
+    return new Date(year, Number(match[2]) - 1, Number(match[1]), Number(match[4] || 0), Number(match[5] || 0)).getTime();
+  }
+  const parsed = new Date(value.replace(' ', 'T')).getTime();
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function detectSortKind(rows, index) {
+  const values = rows.map((row) => sortCellText(row.cells[index])).filter((text) => text && text !== '—');
+  if (!values.length) return 'text';
+  if (values.every((text) => sortParseDate(text) !== null)) return 'date';
+  if (values.every((text) => sortParseNumber(text) !== null)) return 'number';
+  return 'text';
+}
+
+function sortCellValue(cell, kind) {
+  if (!cell) return kind === 'text' ? '' : null;
+  if (cell.dataset.sortValue !== undefined) {
+    const raw = cell.dataset.sortValue;
+    if (kind === 'number') return sortParseNumber(raw);
+    if (kind === 'date') return sortParseDate(raw);
+    return raw;
+  }
+  const text = sortCellText(cell);
+  if (kind === 'number') return sortParseNumber(text);
+  if (kind === 'date') return sortParseDate(text);
+  return text;
+}
+
+function compareSortValues(a, b, kind, direction) {
+  const aEmpty = a === null || a === '';
+  const bEmpty = b === null || b === '';
+  if (aEmpty && bEmpty) return 0;
+  if (aEmpty) return 1;   // пустые значения всегда в конце
+  if (bEmpty) return -1;
+  const cmp = (kind === 'number' || kind === 'date')
+    ? Number(a) - Number(b)
+    : String(a).localeCompare(String(b), 'ru', { numeric: true, sensitivity: 'base' });
+  return cmp * direction;
+}
+
+function sortableRows(table) {
+  const tbody = table.tBodies && table.tBodies[0];
+  if (!tbody) return { tbody: null, rows: [] };
+  const rows = Array.from(tbody.rows).filter((row) => (
+    !row.classList.contains('empty') && !row.querySelector('td[colspan]')
+  ));
+  return { tbody, rows };
+}
+
+function applyTableSort(table) {
+  const state = tableSortState.get(table);
+  if (!state) return;
+  const { tbody, rows } = sortableRows(table);
+  if (!tbody || rows.length < 2) return;
+
+  const header = table.tHead && table.tHead.rows[0];
+  const th = header && header.cells[state.index];
+  if (!th) return;
+
+  const kind = th.dataset.sort && th.dataset.sort !== 'off' ? th.dataset.sort : detectSortKind(rows, state.index);
+  const direction = state.dir === 'desc' ? -1 : 1;
+  const decorated = rows.map((row) => ({ row, value: sortCellValue(row.cells[state.index], kind) }));
+  decorated.sort((a, b) => compareSortValues(a.value, b.value, kind, direction));
+
+  const desired = decorated.map((item) => item.row);
+  if (desired.every((row, index) => row === rows[index])) return; // уже отсортировано
+
+  const fragment = document.createDocumentFragment();
+  desired.forEach((row) => fragment.appendChild(row));
+  tbody.appendChild(fragment);
+}
+
+function updateSortIndicators(table, activeIndex, dir) {
+  const header = table.tHead && table.tHead.rows[0];
+  if (!header) return;
+  Array.from(header.cells).forEach((th, index) => {
+    if (index === activeIndex) {
+      th.dataset.sortDir = dir;
+      th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+    } else {
+      delete th.dataset.sortDir;
+      if (th.classList.contains('sortable')) th.setAttribute('aria-sort', 'none');
+    }
+  });
+}
+
+function sortTableBy(table, index) {
+  const previous = tableSortState.get(table);
+  const dir = previous && previous.index === index && previous.dir === 'asc' ? 'desc' : 'asc';
+  tableSortState.set(table, { index, dir });
+  updateSortIndicators(table, index, dir);
+  applyTableSort(table);
+}
+
+function initTableSorting() {
+  $$('table.tbl, table.account-table').forEach((table) => {
+    if (table.dataset.sortReady === '1') return;
+    table.dataset.sortReady = '1';
+    const header = table.tHead && table.tHead.rows[0];
+    if (!header) return;
+
+    Array.from(header.cells).forEach((th, index) => {
+      if (th.dataset.sort === 'off' || th.classList.contains('no-sort')) return;
+      th.classList.add('sortable');
+      th.tabIndex = 0;
+      th.setAttribute('role', 'button');
+      th.setAttribute('aria-sort', 'none');
+      const activate = () => sortTableBy(table, index);
+      th.addEventListener('click', activate);
+      th.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          activate();
+        }
+      });
+    });
+
+    const tbody = table.tBodies && table.tBodies[0];
+    if (tbody) {
+      // После перерисовки тела таблицы (фильтры/загрузка данных)
+      // восстанавливаем выбранную пользователем сортировку.
+      const observer = new MutationObserver(() => applyTableSort(table));
+      observer.observe(tbody, { childList: true });
+    }
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   startClock();
   setupPageRefresh();
   loadBadges();
+  initTableSorting();
   $$('.sg-input').forEach((el) => new AddressSuggest(el));
   $$('.excel-export').forEach((link) => link.addEventListener('click', saveExcelFile));
 });

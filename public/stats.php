@@ -23,7 +23,7 @@ require __DIR__ . '/partials/head.php';
         </div>
       </div>
     </div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Оператор</th><th>Принято обращений</th><th>Закрыто обращений</th></tr></thead><tbody id="st-operators"><tr><td colspan="3" class="empty">Загружаем…</td></tr></tbody></table></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th data-sort="text">Оператор</th><th data-sort="number">Принято обращений</th><th data-sort="number">Закрыто обращений</th></tr></thead><tbody id="st-operators"><tr><td colspan="3" class="empty">Загружаем…</td></tr></tbody></table></div>
   </section>
 </div>
 <?php require __DIR__ . '/partials/footer.php'; ?>
