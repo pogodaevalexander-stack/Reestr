@@ -195,7 +195,7 @@ function renderOutages(rows) {
       <td><span class="idchip mono">${outage.id}</span></td>
       <td><span class="pill ${outage.is_active ? 'hot' : 'on'}">${outage.is_active ? 'Активно' : 'Восстановлено'}</span></td>
       <td class="td-addr">${hl(outage.address, state.q)}</td>
-      <td><span class="pill category-${esc(outage.type)}">${TYPE[outage.type] || esc(outage.type)}</span><br><small>${DETAIL[outage.detail_type] || ''}</small></td>
+      <td><span class="pill category-${esc(outage.type)}">${TYPE[outage.type] || esc(outage.type)}</span> <small>${DETAIL[outage.detail_type] || ''}</small></td>
       <td>${outage.reason ? hl(outage.reason, state.q) : '—'}</td>
       <td class="mono sm">${Number(outage.mkd_count || 0)}</td>
       <td class="mono sm">${Number(outage.social_count || 0)}</td>

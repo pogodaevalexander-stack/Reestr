@@ -206,7 +206,7 @@ body[data-page="improvements"] .content { max-width: none; }
   box-shadow: var(--shadow-sm); overflow: hidden;
   animation: rise .55s .1s cubic-bezier(.2,.7,.2,1) both;
 }
-.panel.appeals-panel, .panel.outages-panel { overflow: visible; }
+.panel.appeals-panel, .panel.outages-panel, .panel.archive-panel { overflow: visible; }
 .panel.outages-panel { position: relative; z-index: 5; }
 body[data-page="stats"] .panel,
 body[data-page="admin_audit"] .panel { position: relative; z-index: 10; overflow: visible; }
@@ -331,7 +331,8 @@ select { padding: 9px 10px; font-weight: 600; font-size: 13px; cursor: pointer; 
 .filter-popup .filter-period { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 8px; padding: 2px 0; }
 .filter-popup .filter-period input { width: 100%; min-width: 0; min-height: 42px; padding: 9px 10px; font-size: 14px; }
 .appeal-filter-popup,
-.stats-filter-popup { width: min(380px, calc(100vw - 32px)); }
+.stats-filter-popup,
+.archive-filter-popup { width: min(380px, calc(100vw - 32px)); }
 .audit-toolbar { padding-top: 12px; padding-bottom: 8px; }
 .filter-toolbar { justify-content: space-between; align-items: center; }
 .toolbar-search { flex: 1; max-width: 420px; min-width: 180px; }
@@ -351,8 +352,8 @@ select { padding: 9px 10px; font-weight: 600; font-size: 13px; cursor: pointer; 
 .ap-col-address { width: 205px; }
 .ap-col-fio { width: 158px; }
 .ap-col-phone { width: 125px; }
-.ap-col-type { width: 178px; }
-.ap-col-status { width: 104px; }
+.ap-col-type { width: 220px; }
+.ap-col-status { width: 120px; }
 .tbl th {
   position: sticky; top: 0; background: #f7f7f8; z-index: 2; text-align: left;
   font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
@@ -365,7 +366,8 @@ select { padding: 9px 10px; font-weight: 600; font-size: 13px; cursor: pointer; 
 .panel.span-12 > .tbl-wrap .tbl th, .panel.span-12 > .tbl-wrap .tbl td { padding-left: 7px; padding-right: 7px; }
 .outages-panel .tbl, .panel.span-12 > .tbl-wrap .tbl { width: 100%; min-width: 1060px; }
 .appeals-panel .ap-date, .appeals-panel .ap-phone, .appeals-panel .ap-status { white-space: nowrap; overflow-wrap: normal; }
-.appeals-panel .ap-type { overflow-wrap: anywhere; }
+.appeals-panel .ap-type { white-space: nowrap; overflow-wrap: normal; }
+.outages-panel .tbl td small, .archive-panel .tbl td small { white-space: nowrap; }
 .tbl tbody tr { transition: background .14s; }
 .tbl tbody tr:hover { background: #f7f7f8; }
 .appeal-row, .outage-row { cursor: pointer; }
@@ -398,6 +400,7 @@ select { padding: 9px 10px; font-weight: 600; font-size: 13px; cursor: pointer; 
 .pill {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; letter-spacing: .03em;
+  white-space: nowrap;
 }
 .pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .pill.hot  { background: var(--red-soft); color: var(--red-deep); }
@@ -406,7 +409,7 @@ select { padding: 9px 10px; font-weight: 600; font-size: 13px; cursor: pointer; 
 .pill.off  { background: var(--gray-soft); color: #4b5563; }
 .pill.category-shutdown { background: var(--red-soft); color: var(--red-deep); }
 .pill.category-damage { background: var(--orange-soft); color: var(--orange-deep); }
-.pill.category-improvement { background: var(--amber-soft); color: var(--amber); }
+.pill.category-improvement { background: var(--ok-soft); color: var(--ok-deep); }
 
 /* ================= Кнопки ================= */
 .btn {

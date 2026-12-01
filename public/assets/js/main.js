@@ -5,8 +5,8 @@
 
 const TYPE = {
   shutdown: { label: 'Отключение', color: '#d71920' },
-  damage: { label: 'Повреждение', color: '#ea580c' },
-  improvement: { label: 'Благоустройство', color: '#b45309' },
+  damage: { label: 'Повреждение', color: '#f97316' },
+  improvement: { label: 'Благоустройство', color: '#0fb409' },
 };
 const CALL_COLOR = '#d71920';
 

@@ -1,0 +1,390 @@
+-- ============================================================================
+-- РЕЕСТР · тестовые данные (увеличены в 10 раз)
+--
+-- Добавляет:
+--   • 1 аккаунт с ролью «Пользователь» (только просмотр);
+--   • 90 обращений (Обращения);
+--   • 70 отключений (Отключения: shutdown / damage);
+--   • 30 благоустройств (в БД тоже хранятся в outages с type = 'improvement').
+--
+-- Логин:  test_user
+-- Пароль: TestUser12345
+--
+-- Скрипт можно запускать повторно: предыдущие тестовые записи удаляются.
+-- Даты заданы относительно текущего времени, поэтому реестр всегда выглядит
+-- «свежим», а ползунок перемотки карты сразу показывает разные моменты.
+-- ============================================================================
+
+USE `reestr`;
+
+START TRANSACTION;
+
+-- ---------------------------------------------------------------------------
+-- 1. Тестовая учётная запись «Пользователь»
+-- ---------------------------------------------------------------------------
+INSERT INTO `accounts` (`login`, `full_name`, `password_hash`, `role`, `is_active`)
+VALUES (
+    'test_user',
+    'Тестовый пользователь',
+    '$2y$10$kwXFG7VHVOg4.tl/.AWERufnoE2UKnltkAL6TchSzXCkMpEyyBv5y',
+    'user',
+    1
+)
+ON DUPLICATE KEY UPDATE
+    `full_name`     = 'Тестовый пользователь',
+    `password_hash` = '$2y$10$kwXFG7VHVOg4.tl/.AWERufnoE2UKnltkAL6TchSzXCkMpEyyBv5y',
+    `role`          = 'user',
+    `is_active`     = 1;
+
+-- ---------------------------------------------------------------------------
+-- 2. Очистка прошлых тестовых записей
+-- ---------------------------------------------------------------------------
+DELETE FROM `appeals` WHERE `phone` LIKE '+7999111%';
+
+DELETE FROM `outages` WHERE `reason` LIKE 'Тест:%';
+
+-- ---------------------------------------------------------------------------
+-- 3. 30 адресов с координатами в границах Омска
+-- ---------------------------------------------------------------------------
+INSERT IGNORE INTO `houses` (`address`, `lat`, `lng`) VALUES
+    ('ул. Ленина, 1', 54.9885000, 73.3690000),
+    ('пр. Мира, 1', 54.9932000, 73.3763000),
+    ('ул. Гагарина, 1', 54.9744000, 73.3686000),
+    ('ул. Пушкина, 1', 54.9900000, 73.3609000),
+    ('ул. Парковая, 1', 54.9812000, 73.3550000),
+    ('ул. Комсомольская, 1', 54.9924000, 73.3803000),
+    ('ул. Спартаковская, 1', 54.9950000, 73.3626000),
+    ('ул. 70 лет Октября, 1', 54.9692000, 73.3729000),
+    ('ул. Крупской, 1', 54.9774000, 73.3590000),
+    ('ул. Карла Маркса, 1', 54.9860000, 73.3653000),
+    ('ул. Чехова, 1', 54.9842000, 73.3706000),
+    ('ул. Толстого, 1', 54.9824000, 73.3749000),
+    ('ул. Лермонтова, 1', 54.9910000, 73.3580000),
+    ('ул. Ватутина, 1', 54.9662000, 73.3643000),
+    ('ул. Декабристов, 1', 54.9794000, 73.3776000),
+    ('ул. Ленина, 12', 54.9892000, 73.3708000),
+    ('пр. Мира, 12', 54.9939000, 73.3769000),
+    ('ул. Гагарина, 12', 54.9751000, 73.3692000),
+    ('ул. Пушкина, 12', 54.9907000, 73.3615000),
+    ('ул. Парковая, 12', 54.9819000, 73.3568000),
+    ('ул. Комсомольская, 12', 54.9931000, 73.3809000),
+    ('ул. Спартаковская, 12', 54.9957000, 73.3632000),
+    ('ул. 70 лет Октября, 12', 54.9699000, 73.3735000),
+    ('ул. Крупской, 12', 54.9781000, 73.3608000),
+    ('ул. Карла Маркса, 12', 54.9867000, 73.3659000),
+    ('ул. Чехова, 12', 54.9849000, 73.3712000),
+    ('ул. Толстого, 12', 54.9831000, 73.3755000),
+    ('ул. Лермонтова, 12', 54.9917000, 73.3598000),
+    ('ул. Ватутина, 12', 54.9669000, 73.3649000),
+    ('ул. Декабристов, 12', 54.9801000, 73.3782000);
+
+SELECT `id` INTO @h1 FROM `houses` WHERE `address` = 'ул. Ленина, 1' LIMIT 1;
+SELECT `lat` INTO @lat1 FROM `houses` WHERE `id` = @h1;
+SELECT `lng` INTO @lng1 FROM `houses` WHERE `id` = @h1;
+SELECT `id` INTO @h2 FROM `houses` WHERE `address` = 'пр. Мира, 1' LIMIT 1;
+SELECT `lat` INTO @lat2 FROM `houses` WHERE `id` = @h2;
+SELECT `lng` INTO @lng2 FROM `houses` WHERE `id` = @h2;
+SELECT `id` INTO @h3 FROM `houses` WHERE `address` = 'ул. Гагарина, 1' LIMIT 1;
+SELECT `lat` INTO @lat3 FROM `houses` WHERE `id` = @h3;
+SELECT `lng` INTO @lng3 FROM `houses` WHERE `id` = @h3;
+SELECT `id` INTO @h4 FROM `houses` WHERE `address` = 'ул. Пушкина, 1' LIMIT 1;
+SELECT `lat` INTO @lat4 FROM `houses` WHERE `id` = @h4;
+SELECT `lng` INTO @lng4 FROM `houses` WHERE `id` = @h4;
+SELECT `id` INTO @h5 FROM `houses` WHERE `address` = 'ул. Парковая, 1' LIMIT 1;
+SELECT `lat` INTO @lat5 FROM `houses` WHERE `id` = @h5;
+SELECT `lng` INTO @lng5 FROM `houses` WHERE `id` = @h5;
+SELECT `id` INTO @h6 FROM `houses` WHERE `address` = 'ул. Комсомольская, 1' LIMIT 1;
+SELECT `lat` INTO @lat6 FROM `houses` WHERE `id` = @h6;
+SELECT `lng` INTO @lng6 FROM `houses` WHERE `id` = @h6;
+SELECT `id` INTO @h7 FROM `houses` WHERE `address` = 'ул. Спартаковская, 1' LIMIT 1;
+SELECT `lat` INTO @lat7 FROM `houses` WHERE `id` = @h7;
+SELECT `lng` INTO @lng7 FROM `houses` WHERE `id` = @h7;
+SELECT `id` INTO @h8 FROM `houses` WHERE `address` = 'ул. 70 лет Октября, 1' LIMIT 1;
+SELECT `lat` INTO @lat8 FROM `houses` WHERE `id` = @h8;
+SELECT `lng` INTO @lng8 FROM `houses` WHERE `id` = @h8;
+SELECT `id` INTO @h9 FROM `houses` WHERE `address` = 'ул. Крупской, 1' LIMIT 1;
+SELECT `lat` INTO @lat9 FROM `houses` WHERE `id` = @h9;
+SELECT `lng` INTO @lng9 FROM `houses` WHERE `id` = @h9;
+SELECT `id` INTO @h10 FROM `houses` WHERE `address` = 'ул. Карла Маркса, 1' LIMIT 1;
+SELECT `lat` INTO @lat10 FROM `houses` WHERE `id` = @h10;
+SELECT `lng` INTO @lng10 FROM `houses` WHERE `id` = @h10;
+SELECT `id` INTO @h11 FROM `houses` WHERE `address` = 'ул. Чехова, 1' LIMIT 1;
+SELECT `lat` INTO @lat11 FROM `houses` WHERE `id` = @h11;
+SELECT `lng` INTO @lng11 FROM `houses` WHERE `id` = @h11;
+SELECT `id` INTO @h12 FROM `houses` WHERE `address` = 'ул. Толстого, 1' LIMIT 1;
+SELECT `lat` INTO @lat12 FROM `houses` WHERE `id` = @h12;
+SELECT `lng` INTO @lng12 FROM `houses` WHERE `id` = @h12;
+SELECT `id` INTO @h13 FROM `houses` WHERE `address` = 'ул. Лермонтова, 1' LIMIT 1;
+SELECT `lat` INTO @lat13 FROM `houses` WHERE `id` = @h13;
+SELECT `lng` INTO @lng13 FROM `houses` WHERE `id` = @h13;
+SELECT `id` INTO @h14 FROM `houses` WHERE `address` = 'ул. Ватутина, 1' LIMIT 1;
+SELECT `lat` INTO @lat14 FROM `houses` WHERE `id` = @h14;
+SELECT `lng` INTO @lng14 FROM `houses` WHERE `id` = @h14;
+SELECT `id` INTO @h15 FROM `houses` WHERE `address` = 'ул. Декабристов, 1' LIMIT 1;
+SELECT `lat` INTO @lat15 FROM `houses` WHERE `id` = @h15;
+SELECT `lng` INTO @lng15 FROM `houses` WHERE `id` = @h15;
+SELECT `id` INTO @h16 FROM `houses` WHERE `address` = 'ул. Ленина, 12' LIMIT 1;
+SELECT `lat` INTO @lat16 FROM `houses` WHERE `id` = @h16;
+SELECT `lng` INTO @lng16 FROM `houses` WHERE `id` = @h16;
+SELECT `id` INTO @h17 FROM `houses` WHERE `address` = 'пр. Мира, 12' LIMIT 1;
+SELECT `lat` INTO @lat17 FROM `houses` WHERE `id` = @h17;
+SELECT `lng` INTO @lng17 FROM `houses` WHERE `id` = @h17;
+SELECT `id` INTO @h18 FROM `houses` WHERE `address` = 'ул. Гагарина, 12' LIMIT 1;
+SELECT `lat` INTO @lat18 FROM `houses` WHERE `id` = @h18;
+SELECT `lng` INTO @lng18 FROM `houses` WHERE `id` = @h18;
+SELECT `id` INTO @h19 FROM `houses` WHERE `address` = 'ул. Пушкина, 12' LIMIT 1;
+SELECT `lat` INTO @lat19 FROM `houses` WHERE `id` = @h19;
+SELECT `lng` INTO @lng19 FROM `houses` WHERE `id` = @h19;
+SELECT `id` INTO @h20 FROM `houses` WHERE `address` = 'ул. Парковая, 12' LIMIT 1;
+SELECT `lat` INTO @lat20 FROM `houses` WHERE `id` = @h20;
+SELECT `lng` INTO @lng20 FROM `houses` WHERE `id` = @h20;
+SELECT `id` INTO @h21 FROM `houses` WHERE `address` = 'ул. Комсомольская, 12' LIMIT 1;
+SELECT `lat` INTO @lat21 FROM `houses` WHERE `id` = @h21;
+SELECT `lng` INTO @lng21 FROM `houses` WHERE `id` = @h21;
+SELECT `id` INTO @h22 FROM `houses` WHERE `address` = 'ул. Спартаковская, 12' LIMIT 1;
+SELECT `lat` INTO @lat22 FROM `houses` WHERE `id` = @h22;
+SELECT `lng` INTO @lng22 FROM `houses` WHERE `id` = @h22;
+SELECT `id` INTO @h23 FROM `houses` WHERE `address` = 'ул. 70 лет Октября, 12' LIMIT 1;
+SELECT `lat` INTO @lat23 FROM `houses` WHERE `id` = @h23;
+SELECT `lng` INTO @lng23 FROM `houses` WHERE `id` = @h23;
+SELECT `id` INTO @h24 FROM `houses` WHERE `address` = 'ул. Крупской, 12' LIMIT 1;
+SELECT `lat` INTO @lat24 FROM `houses` WHERE `id` = @h24;
+SELECT `lng` INTO @lng24 FROM `houses` WHERE `id` = @h24;
+SELECT `id` INTO @h25 FROM `houses` WHERE `address` = 'ул. Карла Маркса, 12' LIMIT 1;
+SELECT `lat` INTO @lat25 FROM `houses` WHERE `id` = @h25;
+SELECT `lng` INTO @lng25 FROM `houses` WHERE `id` = @h25;
+SELECT `id` INTO @h26 FROM `houses` WHERE `address` = 'ул. Чехова, 12' LIMIT 1;
+SELECT `lat` INTO @lat26 FROM `houses` WHERE `id` = @h26;
+SELECT `lng` INTO @lng26 FROM `houses` WHERE `id` = @h26;
+SELECT `id` INTO @h27 FROM `houses` WHERE `address` = 'ул. Толстого, 12' LIMIT 1;
+SELECT `lat` INTO @lat27 FROM `houses` WHERE `id` = @h27;
+SELECT `lng` INTO @lng27 FROM `houses` WHERE `id` = @h27;
+SELECT `id` INTO @h28 FROM `houses` WHERE `address` = 'ул. Лермонтова, 12' LIMIT 1;
+SELECT `lat` INTO @lat28 FROM `houses` WHERE `id` = @h28;
+SELECT `lng` INTO @lng28 FROM `houses` WHERE `id` = @h28;
+SELECT `id` INTO @h29 FROM `houses` WHERE `address` = 'ул. Ватутина, 12' LIMIT 1;
+SELECT `lat` INTO @lat29 FROM `houses` WHERE `id` = @h29;
+SELECT `lng` INTO @lng29 FROM `houses` WHERE `id` = @h29;
+SELECT `id` INTO @h30 FROM `houses` WHERE `address` = 'ул. Декабристов, 12' LIMIT 1;
+SELECT `lat` INTO @lat30 FROM `houses` WHERE `id` = @h30;
+SELECT `lng` INTO @lng30 FROM `houses` WHERE `id` = @h30;
+
+-- ---------------------------------------------------------------------------
+-- 4. 90 обращений (по 10 звонков на 9 адресов — «горячие» точки на карте)
+-- ---------------------------------------------------------------------------
+INSERT INTO `appeals`
+    (`address`, `fio`, `phone`, `subject`, `type`, `status`, `call_at`, `operator_name`, `lat`, `lng`, `closed_at`, `closed_by`)
+VALUES
+    ('ул. Ленина, 1', 'Иванов Иван Иванович', '+79991110001', 'Нет горячей воды', 'no_hot_water', 'completed', DATE_SUB(NOW(), INTERVAL 1 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 0 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Петров Алексей Михайлович', '+79991110002', 'Не работает отопление', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 3 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Сидоров Елена Сергеевна', '+79991110003', 'Протечка в подъезде', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 5 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Кузнецов Павел Викторович', '+79991110004', 'Общая информация', 'other', 'completed', DATE_SUB(NOW(), INTERVAL 7 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 6 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Орлов Мария Андреевна', '+79991110005', 'Ложный вызов', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 9 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Смирнов Дмитрий Петрович', '+79991110006', 'Повреждение стояка', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 11 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Казаков Ольга Николаевна', '+79991110007', 'Шум в квартире', 'no_heating', 'completed', DATE_SUB(NOW(), INTERVAL 13 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 12 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Морозов Пётр Алексеевич', '+79991110008', 'Другое обращение', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 15 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Волков Анна Иванович', '+79991110009', 'Нет горячей воды', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 17 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Соколов Сергей Михайлович', '+79991110010', 'Не работает отопление', 'false_call', 'completed', DATE_SUB(NOW(), INTERVAL 19 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 18 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Иванов Иван Сергеевна', '+79991110011', 'Протечка в подъезде', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 21 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Петров Алексей Викторович', '+79991110012', 'Общая информация', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 23 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Сидоров Елена Андреевна', '+79991110013', 'Ложный вызов', 'information', 'completed', DATE_SUB(NOW(), INTERVAL 25 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 24 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Кузнецов Павел Петрович', '+79991110014', 'Повреждение стояка', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 27 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Орлов Мария Николаевна', '+79991110015', 'Шум в квартире', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 29 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Смирнов Дмитрий Алексеевич', '+79991110016', 'Другое обращение', 'no_hot_water', 'completed', DATE_SUB(NOW(), INTERVAL 31 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 30 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Казаков Ольга Иванович', '+79991110017', 'Нет горячей воды', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 33 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Морозов Пётр Михайлович', '+79991110018', 'Не работает отопление', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 35 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Волков Анна Сергеевна', '+79991110019', 'Протечка в подъезде', 'other', 'completed', DATE_SUB(NOW(), INTERVAL 37 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 36 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Соколов Сергей Викторович', '+79991110020', 'Общая информация', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 39 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Иванов Иван Андреевна', '+79991110021', 'Ложный вызов', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 41 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Петров Алексей Петрович', '+79991110022', 'Повреждение стояка', 'no_heating', 'completed', DATE_SUB(NOW(), INTERVAL 43 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 42 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Сидоров Елена Николаевна', '+79991110023', 'Шум в квартире', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 45 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Кузнецов Павел Алексеевич', '+79991110024', 'Другое обращение', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 47 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Орлов Мария Иванович', '+79991110025', 'Нет горячей воды', 'false_call', 'completed', DATE_SUB(NOW(), INTERVAL 49 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 48 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Смирнов Дмитрий Михайлович', '+79991110026', 'Не работает отопление', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 51 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Казаков Ольга Сергеевна', '+79991110027', 'Протечка в подъезде', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 53 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Морозов Пётр Викторович', '+79991110028', 'Общая информация', 'information', 'completed', DATE_SUB(NOW(), INTERVAL 55 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 54 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Волков Анна Андреевна', '+79991110029', 'Ложный вызов', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 57 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Соколов Сергей Петрович', '+79991110030', 'Повреждение стояка', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 59 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Иванов Иван Николаевна', '+79991110031', 'Шум в квартире', 'no_hot_water', 'completed', DATE_SUB(NOW(), INTERVAL 61 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 60 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Петров Алексей Алексеевич', '+79991110032', 'Другое обращение', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 63 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Сидоров Елена Иванович', '+79991110033', 'Нет горячей воды', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 65 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Кузнецов Павел Михайлович', '+79991110034', 'Не работает отопление', 'other', 'completed', DATE_SUB(NOW(), INTERVAL 67 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 66 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Орлов Мария Сергеевна', '+79991110035', 'Протечка в подъезде', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 69 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Смирнов Дмитрий Викторович', '+79991110036', 'Общая информация', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 71 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Казаков Ольга Андреевна', '+79991110037', 'Ложный вызов', 'no_heating', 'completed', DATE_SUB(NOW(), INTERVAL 73 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 72 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Морозов Пётр Петрович', '+79991110038', 'Повреждение стояка', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 75 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Волков Анна Николаевна', '+79991110039', 'Шум в квартире', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 77 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Соколов Сергей Алексеевич', '+79991110040', 'Другое обращение', 'false_call', 'completed', DATE_SUB(NOW(), INTERVAL 79 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 78 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Иванов Иван Иванович', '+79991110041', 'Нет горячей воды', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 81 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Петров Алексей Михайлович', '+79991110042', 'Не работает отопление', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 83 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Сидоров Елена Сергеевна', '+79991110043', 'Протечка в подъезде', 'information', 'completed', DATE_SUB(NOW(), INTERVAL 85 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 84 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Кузнецов Павел Викторович', '+79991110044', 'Общая информация', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 87 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Орлов Мария Андреевна', '+79991110045', 'Ложный вызов', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 89 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Смирнов Дмитрий Петрович', '+79991110046', 'Повреждение стояка', 'no_hot_water', 'completed', DATE_SUB(NOW(), INTERVAL 91 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 90 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Казаков Ольга Николаевна', '+79991110047', 'Шум в квартире', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 93 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Морозов Пётр Алексеевич', '+79991110048', 'Другое обращение', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 95 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Волков Анна Иванович', '+79991110049', 'Нет горячей воды', 'other', 'completed', DATE_SUB(NOW(), INTERVAL 97 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 96 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Соколов Сергей Михайлович', '+79991110050', 'Не работает отопление', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 99 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Иванов Иван Сергеевна', '+79991110051', 'Протечка в подъезде', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 101 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Петров Алексей Викторович', '+79991110052', 'Общая информация', 'no_heating', 'completed', DATE_SUB(NOW(), INTERVAL 103 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 102 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Сидоров Елена Андреевна', '+79991110053', 'Ложный вызов', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 105 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Кузнецов Павел Петрович', '+79991110054', 'Повреждение стояка', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 107 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Орлов Мария Николаевна', '+79991110055', 'Шум в квартире', 'false_call', 'completed', DATE_SUB(NOW(), INTERVAL 109 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 108 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Смирнов Дмитрий Алексеевич', '+79991110056', 'Другое обращение', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 111 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Казаков Ольга Иванович', '+79991110057', 'Нет горячей воды', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 113 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Морозов Пётр Михайлович', '+79991110058', 'Не работает отопление', 'information', 'completed', DATE_SUB(NOW(), INTERVAL 115 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 114 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Волков Анна Сергеевна', '+79991110059', 'Протечка в подъезде', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 117 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Соколов Сергей Викторович', '+79991110060', 'Общая информация', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 119 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Иванов Иван Андреевна', '+79991110061', 'Ложный вызов', 'no_hot_water', 'completed', DATE_SUB(NOW(), INTERVAL 121 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 120 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Петров Алексей Петрович', '+79991110062', 'Повреждение стояка', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 123 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Сидоров Елена Николаевна', '+79991110063', 'Шум в квартире', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 125 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Кузнецов Павел Алексеевич', '+79991110064', 'Другое обращение', 'other', 'completed', DATE_SUB(NOW(), INTERVAL 127 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 126 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Орлов Мария Иванович', '+79991110065', 'Нет горячей воды', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 129 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Смирнов Дмитрий Михайлович', '+79991110066', 'Не работает отопление', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 131 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Казаков Ольга Сергеевна', '+79991110067', 'Протечка в подъезде', 'no_heating', 'completed', DATE_SUB(NOW(), INTERVAL 133 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 132 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Морозов Пётр Викторович', '+79991110068', 'Общая информация', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 135 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Волков Анна Андреевна', '+79991110069', 'Ложный вызов', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 137 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Соколов Сергей Петрович', '+79991110070', 'Повреждение стояка', 'false_call', 'completed', DATE_SUB(NOW(), INTERVAL 139 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 138 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Иванов Иван Николаевна', '+79991110071', 'Шум в квартире', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 141 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Петров Алексей Алексеевич', '+79991110072', 'Другое обращение', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 143 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Сидоров Елена Иванович', '+79991110073', 'Нет горячей воды', 'information', 'completed', DATE_SUB(NOW(), INTERVAL 145 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 144 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Кузнецов Павел Михайлович', '+79991110074', 'Не работает отопление', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 147 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Орлов Мария Сергеевна', '+79991110075', 'Протечка в подъезде', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 149 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Смирнов Дмитрий Викторович', '+79991110076', 'Общая информация', 'no_hot_water', 'completed', DATE_SUB(NOW(), INTERVAL 151 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 150 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Казаков Ольга Андреевна', '+79991110077', 'Ложный вызов', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 153 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Морозов Пётр Петрович', '+79991110078', 'Повреждение стояка', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 155 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Волков Анна Николаевна', '+79991110079', 'Шум в квартире', 'other', 'completed', DATE_SUB(NOW(), INTERVAL 157 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 156 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Соколов Сергей Алексеевич', '+79991110080', 'Другое обращение', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 159 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Иванов Иван Иванович', '+79991110081', 'Нет горячей воды', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 161 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL),
+    ('ул. Ленина, 1', 'Петров Алексей Михайлович', '+79991110082', 'Не работает отопление', 'no_heating', 'completed', DATE_SUB(NOW(), INTERVAL 163 DAY), 'Тестовый оператор', @lat1, @lng1, DATE_SUB(NOW(), INTERVAL 162 DAY), 'Тестовый оператор'),
+    ('пр. Мира, 1', 'Сидоров Елена Сергеевна', '+79991110083', 'Протечка в подъезде', 'information', 'in_work', DATE_SUB(NOW(), INTERVAL 165 DAY), 'Тестовый оператор', @lat2, @lng2, NULL, NULL),
+    ('ул. Гагарина, 1', 'Кузнецов Павел Викторович', '+79991110084', 'Общая информация', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 167 DAY), 'Тестовый оператор', @lat3, @lng3, NULL, NULL),
+    ('ул. Пушкина, 1', 'Орлов Мария Андреевна', '+79991110085', 'Ложный вызов', 'false_call', 'completed', DATE_SUB(NOW(), INTERVAL 169 DAY), 'Тестовый оператор', @lat4, @lng4, DATE_SUB(NOW(), INTERVAL 168 DAY), 'Тестовый оператор'),
+    ('ул. Парковая, 1', 'Смирнов Дмитрий Петрович', '+79991110086', 'Повреждение стояка', 'no_hot_water', 'in_work', DATE_SUB(NOW(), INTERVAL 171 DAY), 'Тестовый оператор', @lat5, @lng5, NULL, NULL),
+    ('ул. Комсомольская, 1', 'Казаков Ольга Николаевна', '+79991110087', 'Шум в квартире', 'no_heating', 'in_work', DATE_SUB(NOW(), INTERVAL 173 DAY), 'Тестовый оператор', @lat6, @lng6, NULL, NULL),
+    ('ул. Спартаковская, 1', 'Морозов Пётр Алексеевич', '+79991110088', 'Другое обращение', 'information', 'completed', DATE_SUB(NOW(), INTERVAL 175 DAY), 'Тестовый оператор', @lat7, @lng7, DATE_SUB(NOW(), INTERVAL 174 DAY), 'Тестовый оператор'),
+    ('ул. 70 лет Октября, 1', 'Волков Анна Иванович', '+79991110089', 'Нет горячей воды', 'other', 'in_work', DATE_SUB(NOW(), INTERVAL 177 DAY), 'Тестовый оператор', @lat8, @lng8, NULL, NULL),
+    ('ул. Крупской, 1', 'Соколов Сергей Михайлович', '+79991110090', 'Не работает отопление', 'false_call', 'in_work', DATE_SUB(NOW(), INTERVAL 179 DAY), 'Тестовый оператор', @lat9, @lng9, NULL, NULL);
+
+-- ---------------------------------------------------------------------------
+-- 5. 70 отключений / повреждений (40 shutdown + 30 damage, все активные)
+-- ---------------------------------------------------------------------------
+INSERT INTO `outages`
+    (`house_id`, `type`, `detail_type`, `planned_start`, `reason`, `actual_start`, `planned_end`,
+     `mkd_count`, `social_count`, `other_count`, `operator_name`, `is_active`)
+VALUES
+    (@h1, 'shutdown', 'supply_without_circulation', DATE_SUB(NOW(), INTERVAL 6 DAY), 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 5 DAY), DATE_SUB(NOW(), INTERVAL 4 DAY), 5, 0, 0, 'Тестовый оператор', 1),
+    (@h8, 'shutdown', 'full_shutdown', NULL, 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 7 DAY), NULL, 6, 1, 1, 'Тестовый оператор', 1),
+    (@h15, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 10 DAY), 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 9 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY), 7, 2, 2, 'Тестовый оператор', 1),
+    (@h22, 'shutdown', 'supply_without_circulation', NULL, 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 11 DAY), NULL, 8, 3, 0, 'Тестовый оператор', 1),
+    (@h29, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 14 DAY), 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 13 DAY), DATE_SUB(NOW(), INTERVAL 12 DAY), 9, 0, 1, 'Тестовый оператор', 1),
+    (@h6, 'shutdown', 'full_shutdown', NULL, 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 15 DAY), NULL, 10, 1, 2, 'Тестовый оператор', 1),
+    (@h13, 'shutdown', 'supply_without_circulation', DATE_SUB(NOW(), INTERVAL 18 DAY), 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 17 DAY), DATE_SUB(NOW(), INTERVAL 16 DAY), 11, 2, 0, 'Тестовый оператор', 1),
+    (@h20, 'shutdown', 'full_shutdown', NULL, 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 19 DAY), NULL, 12, 3, 1, 'Тестовый оператор', 1),
+    (@h27, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 22 DAY), 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 21 DAY), DATE_SUB(NOW(), INTERVAL 20 DAY), 13, 0, 2, 'Тестовый оператор', 1),
+    (@h4, 'shutdown', 'supply_without_circulation', NULL, 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 23 DAY), NULL, 14, 1, 0, 'Тестовый оператор', 1),
+    (@h11, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 26 DAY), 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 25 DAY), DATE_SUB(NOW(), INTERVAL 24 DAY), 15, 2, 1, 'Тестовый оператор', 1),
+    (@h18, 'shutdown', 'full_shutdown', NULL, 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 27 DAY), NULL, 16, 3, 2, 'Тестовый оператор', 1),
+    (@h25, 'shutdown', 'supply_without_circulation', DATE_SUB(NOW(), INTERVAL 30 DAY), 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 29 DAY), DATE_SUB(NOW(), INTERVAL 28 DAY), 17, 0, 0, 'Тестовый оператор', 1),
+    (@h2, 'shutdown', 'full_shutdown', NULL, 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 31 DAY), NULL, 18, 1, 1, 'Тестовый оператор', 1),
+    (@h9, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 34 DAY), 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 33 DAY), DATE_SUB(NOW(), INTERVAL 32 DAY), 19, 2, 2, 'Тестовый оператор', 1),
+    (@h16, 'shutdown', 'supply_without_circulation', NULL, 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 35 DAY), NULL, 20, 3, 0, 'Тестовый оператор', 1),
+    (@h23, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 38 DAY), 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 37 DAY), DATE_SUB(NOW(), INTERVAL 36 DAY), 21, 0, 1, 'Тестовый оператор', 1),
+    (@h30, 'shutdown', 'full_shutdown', NULL, 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 39 DAY), NULL, 22, 1, 2, 'Тестовый оператор', 1),
+    (@h7, 'shutdown', 'supply_without_circulation', DATE_SUB(NOW(), INTERVAL 42 DAY), 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 41 DAY), DATE_SUB(NOW(), INTERVAL 40 DAY), 23, 2, 0, 'Тестовый оператор', 1),
+    (@h14, 'shutdown', 'full_shutdown', NULL, 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 43 DAY), NULL, 24, 3, 1, 'Тестовый оператор', 1),
+    (@h21, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 46 DAY), 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 45 DAY), DATE_SUB(NOW(), INTERVAL 44 DAY), 5, 0, 2, 'Тестовый оператор', 1),
+    (@h28, 'shutdown', 'supply_without_circulation', NULL, 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 47 DAY), NULL, 6, 1, 0, 'Тестовый оператор', 1),
+    (@h5, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 50 DAY), 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 49 DAY), DATE_SUB(NOW(), INTERVAL 48 DAY), 7, 2, 1, 'Тестовый оператор', 1),
+    (@h12, 'shutdown', 'full_shutdown', NULL, 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 51 DAY), NULL, 8, 3, 2, 'Тестовый оператор', 1),
+    (@h19, 'shutdown', 'supply_without_circulation', DATE_SUB(NOW(), INTERVAL 54 DAY), 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 53 DAY), DATE_SUB(NOW(), INTERVAL 52 DAY), 9, 0, 0, 'Тестовый оператор', 1),
+    (@h26, 'shutdown', 'full_shutdown', NULL, 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 55 DAY), NULL, 10, 1, 1, 'Тестовый оператор', 1),
+    (@h3, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 58 DAY), 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 57 DAY), DATE_SUB(NOW(), INTERVAL 56 DAY), 11, 2, 2, 'Тестовый оператор', 1),
+    (@h10, 'shutdown', 'supply_without_circulation', NULL, 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 59 DAY), NULL, 12, 3, 0, 'Тестовый оператор', 1),
+    (@h17, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 62 DAY), 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 61 DAY), DATE_SUB(NOW(), INTERVAL 60 DAY), 13, 0, 1, 'Тестовый оператор', 1),
+    (@h24, 'shutdown', 'full_shutdown', NULL, 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 63 DAY), NULL, 14, 1, 2, 'Тестовый оператор', 1),
+    (@h1, 'shutdown', 'supply_without_circulation', DATE_SUB(NOW(), INTERVAL 66 DAY), 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_SUB(NOW(), INTERVAL 64 DAY), 15, 2, 0, 'Тестовый оператор', 1),
+    (@h8, 'shutdown', 'full_shutdown', NULL, 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 67 DAY), NULL, 16, 3, 1, 'Тестовый оператор', 1),
+    (@h15, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 70 DAY), 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 69 DAY), DATE_SUB(NOW(), INTERVAL 68 DAY), 17, 0, 2, 'Тестовый оператор', 1),
+    (@h22, 'shutdown', 'supply_without_circulation', NULL, 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 71 DAY), NULL, 18, 1, 0, 'Тестовый оператор', 1),
+    (@h29, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 74 DAY), 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 73 DAY), DATE_SUB(NOW(), INTERVAL 72 DAY), 19, 2, 1, 'Тестовый оператор', 1),
+    (@h6, 'shutdown', 'full_shutdown', NULL, 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 75 DAY), NULL, 20, 3, 2, 'Тестовый оператор', 1),
+    (@h13, 'shutdown', 'supply_without_circulation', DATE_SUB(NOW(), INTERVAL 78 DAY), 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 77 DAY), DATE_SUB(NOW(), INTERVAL 76 DAY), 21, 0, 0, 'Тестовый оператор', 1),
+    (@h20, 'shutdown', 'full_shutdown', NULL, 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 79 DAY), NULL, 22, 1, 1, 'Тестовый оператор', 1),
+    (@h27, 'shutdown', 'full_shutdown', DATE_SUB(NOW(), INTERVAL 82 DAY), 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 81 DAY), DATE_SUB(NOW(), INTERVAL 80 DAY), 23, 2, 2, 'Тестовый оператор', 1),
+    (@h4, 'shutdown', 'supply_without_circulation', NULL, 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 83 DAY), NULL, 24, 3, 0, 'Тестовый оператор', 1),
+    (@h11, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 85 DAY), NULL, 5, 0, 1, 'Тестовый оператор', 1),
+    (@h18, 'damage', 'damage_without_shutdown', NULL, 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 87 DAY), NULL, 6, 1, 2, 'Тестовый оператор', 1),
+    (@h25, 'damage', 'damage_without_shutdown', NULL, 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 89 DAY), NULL, 7, 2, 0, 'Тестовый оператор', 1),
+    (@h2, 'damage', 'damage_without_shutdown', NULL, 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 91 DAY), NULL, 8, 3, 1, 'Тестовый оператор', 1),
+    (@h9, 'damage', 'damage_without_shutdown', NULL, 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 93 DAY), NULL, 9, 0, 2, 'Тестовый оператор', 1),
+    (@h16, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 95 DAY), NULL, 10, 1, 0, 'Тестовый оператор', 1),
+    (@h23, 'damage', 'damage_without_shutdown', NULL, 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 97 DAY), NULL, 11, 2, 1, 'Тестовый оператор', 1),
+    (@h30, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 99 DAY), NULL, 12, 3, 2, 'Тестовый оператор', 1),
+    (@h7, 'damage', 'damage_without_shutdown', NULL, 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 101 DAY), NULL, 13, 0, 0, 'Тестовый оператор', 1),
+    (@h14, 'damage', 'damage_without_shutdown', NULL, 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 103 DAY), NULL, 14, 1, 1, 'Тестовый оператор', 1),
+    (@h21, 'damage', 'damage_without_shutdown', NULL, 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 105 DAY), NULL, 15, 2, 2, 'Тестовый оператор', 1),
+    (@h28, 'damage', 'damage_without_shutdown', NULL, 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 107 DAY), NULL, 16, 3, 0, 'Тестовый оператор', 1),
+    (@h5, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 109 DAY), NULL, 17, 0, 1, 'Тестовый оператор', 1),
+    (@h12, 'damage', 'damage_without_shutdown', NULL, 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 111 DAY), NULL, 18, 1, 2, 'Тестовый оператор', 1),
+    (@h19, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 113 DAY), NULL, 19, 2, 0, 'Тестовый оператор', 1),
+    (@h26, 'damage', 'damage_without_shutdown', NULL, 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 115 DAY), NULL, 20, 3, 1, 'Тестовый оператор', 1),
+    (@h3, 'damage', 'damage_without_shutdown', NULL, 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 117 DAY), NULL, 21, 0, 2, 'Тестовый оператор', 1),
+    (@h10, 'damage', 'damage_without_shutdown', NULL, 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 119 DAY), NULL, 22, 1, 0, 'Тестовый оператор', 1),
+    (@h17, 'damage', 'damage_without_shutdown', NULL, 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 121 DAY), NULL, 23, 2, 1, 'Тестовый оператор', 1),
+    (@h24, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 123 DAY), NULL, 24, 3, 2, 'Тестовый оператор', 1),
+    (@h1, 'damage', 'damage_without_shutdown', NULL, 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 125 DAY), NULL, 5, 0, 0, 'Тестовый оператор', 1),
+    (@h8, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 127 DAY), NULL, 6, 1, 1, 'Тестовый оператор', 1),
+    (@h15, 'damage', 'damage_without_shutdown', NULL, 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 129 DAY), NULL, 7, 2, 2, 'Тестовый оператор', 1),
+    (@h22, 'damage', 'damage_without_shutdown', NULL, 'Тест: Плановое отключение ГВС', DATE_SUB(NOW(), INTERVAL 131 DAY), NULL, 8, 3, 0, 'Тестовый оператор', 1),
+    (@h29, 'damage', 'damage_without_shutdown', NULL, 'Тест: Авария на вводе', DATE_SUB(NOW(), INTERVAL 133 DAY), NULL, 9, 0, 1, 'Тестовый оператор', 1),
+    (@h6, 'damage', 'damage_without_shutdown', NULL, 'Тест: Замена участка сети', DATE_SUB(NOW(), INTERVAL 135 DAY), NULL, 10, 1, 2, 'Тестовый оператор', 1),
+    (@h13, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение теплотрассы', DATE_SUB(NOW(), INTERVAL 137 DAY), NULL, 11, 2, 0, 'Тестовый оператор', 1),
+    (@h20, 'damage', 'damage_without_shutdown', NULL, 'Тест: Течь в подвале', DATE_SUB(NOW(), INTERVAL 139 DAY), NULL, 12, 3, 1, 'Тестовый оператор', 1),
+    (@h27, 'damage', 'damage_without_shutdown', NULL, 'Тест: Повреждение стояка', DATE_SUB(NOW(), INTERVAL 141 DAY), NULL, 13, 0, 2, 'Тестовый оператор', 1),
+    (@h4, 'damage', 'damage_without_shutdown', NULL, 'Тест: Подача без циркуляции', DATE_SUB(NOW(), INTERVAL 143 DAY), NULL, 14, 1, 0, 'Тестовый оператор', 1);
+
+-- ---------------------------------------------------------------------------
+-- 6. 30 благоустройств (type = 'improvement')
+-- ---------------------------------------------------------------------------
+INSERT INTO `outages`
+    (`house_id`, `type`, `detail_type`, `planned_start`, `reason`, `actual_start`, `planned_end`,
+     `mkd_count`, `social_count`, `other_count`, `operator_name`, `is_active`)
+VALUES
+    (@h6, 'improvement', 'full_shutdown', NULL, 'Тест: Благоустройство двора', DATE_SUB(NOW(), INTERVAL 3 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h9, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт тротуара', DATE_SUB(NOW(), INTERVAL 8 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h12, 'improvement', 'full_shutdown', NULL, 'Тест: Озеленение территории', DATE_SUB(NOW(), INTERVAL 13 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h15, 'improvement', 'full_shutdown', NULL, 'Тест: Установка лавочек', DATE_SUB(NOW(), INTERVAL 18 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h18, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт фасада', DATE_SUB(NOW(), INTERVAL 23 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h21, 'improvement', 'full_shutdown', NULL, 'Тест: Освещение двора', DATE_SUB(NOW(), INTERVAL 28 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h24, 'improvement', 'full_shutdown', NULL, 'Тест: Благоустройство двора', DATE_SUB(NOW(), INTERVAL 33 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h27, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт тротуара', DATE_SUB(NOW(), INTERVAL 38 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h30, 'improvement', 'full_shutdown', NULL, 'Тест: Озеленение территории', DATE_SUB(NOW(), INTERVAL 43 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h3, 'improvement', 'full_shutdown', NULL, 'Тест: Установка лавочек', DATE_SUB(NOW(), INTERVAL 48 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h6, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт фасада', DATE_SUB(NOW(), INTERVAL 53 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h9, 'improvement', 'full_shutdown', NULL, 'Тест: Освещение двора', DATE_SUB(NOW(), INTERVAL 58 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h12, 'improvement', 'full_shutdown', NULL, 'Тест: Благоустройство двора', DATE_SUB(NOW(), INTERVAL 63 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h15, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт тротуара', DATE_SUB(NOW(), INTERVAL 68 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h18, 'improvement', 'full_shutdown', NULL, 'Тест: Озеленение территории', DATE_SUB(NOW(), INTERVAL 73 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h21, 'improvement', 'full_shutdown', NULL, 'Тест: Установка лавочек', DATE_SUB(NOW(), INTERVAL 78 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h24, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт фасада', DATE_SUB(NOW(), INTERVAL 83 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h27, 'improvement', 'full_shutdown', NULL, 'Тест: Освещение двора', DATE_SUB(NOW(), INTERVAL 88 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h30, 'improvement', 'full_shutdown', NULL, 'Тест: Благоустройство двора', DATE_SUB(NOW(), INTERVAL 93 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h3, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт тротуара', DATE_SUB(NOW(), INTERVAL 98 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h6, 'improvement', 'full_shutdown', NULL, 'Тест: Озеленение территории', DATE_SUB(NOW(), INTERVAL 103 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h9, 'improvement', 'full_shutdown', NULL, 'Тест: Установка лавочек', DATE_SUB(NOW(), INTERVAL 108 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h12, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт фасада', DATE_SUB(NOW(), INTERVAL 113 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h15, 'improvement', 'full_shutdown', NULL, 'Тест: Освещение двора', DATE_SUB(NOW(), INTERVAL 118 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h18, 'improvement', 'full_shutdown', NULL, 'Тест: Благоустройство двора', DATE_SUB(NOW(), INTERVAL 123 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h21, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт тротуара', DATE_SUB(NOW(), INTERVAL 128 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h24, 'improvement', 'full_shutdown', NULL, 'Тест: Озеленение территории', DATE_SUB(NOW(), INTERVAL 133 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h27, 'improvement', 'full_shutdown', NULL, 'Тест: Установка лавочек', DATE_SUB(NOW(), INTERVAL 138 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h30, 'improvement', 'full_shutdown', NULL, 'Тест: Ремонт фасада', DATE_SUB(NOW(), INTERVAL 143 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1),
+    (@h3, 'improvement', 'full_shutdown', NULL, 'Тест: Освещение двора', DATE_SUB(NOW(), INTERVAL 148 DAY), NULL, 0, 0, 0, 'Тестовый оператор', 1);
+
+COMMIT;
+
+-- Проверка результата (ожидается: 90 / 70 / 30):
+-- SELECT 'appeals' AS tbl, COUNT(*) AS total FROM appeals WHERE phone LIKE '+7999111%';
+-- SELECT 'outages' AS tbl, COUNT(*) AS total FROM outages WHERE reason LIKE 'Тест:%' AND type IN ('shutdown','damage');
+-- SELECT 'improvements' AS tbl, COUNT(*) AS total FROM outages WHERE reason LIKE 'Тест:%' AND type = 'improvement';
