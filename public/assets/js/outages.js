@@ -205,7 +205,6 @@ function renderOutages(rows) {
       <td class="mono sm">${!isImprovement ? fmtDT(outage.actual_start) : '—'}</td>
       <td class="mono sm">${!isImprovement && outage.planned_end ? fmtDT(outage.planned_end) : '—'}</td>
       <td class="td-act">
-        ${canEdit ? `<a class="btn ghost sm act-edit" href="${editUrl}">Изменить</a>` : ''}
         <a class="btn ghost sm" href="${faxUrl}" download>Факсограмма</a>
         ${canEdit && outage.is_active && !isImprovement ? `<button class="btn ghost sm act-toggle" data-id="${outage.id}">Закрыть</button>` : ''}
       </td>

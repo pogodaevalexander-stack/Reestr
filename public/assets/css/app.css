@@ -343,7 +343,7 @@ select { padding: 9px 10px; font-weight: 600; font-size: 13px; cursor: pointer; 
 @keyframes filter-slide { from { opacity: 0; transform: translateX(8px) translateY(-4px); } }
 
 /* ================= Таблицы ================= */
-.tbl-wrap { overflow: auto; max-height: 520px; }
+.tbl-wrap { overflow: auto; max-height: calc(100vh - 220px); min-height: 320px; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .appeals-panel .tbl { width: 100%; min-width: 1338px; table-layout: fixed; }
 .ap-col-id { width: 52px; }

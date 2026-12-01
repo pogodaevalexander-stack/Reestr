@@ -54,7 +54,7 @@ try {
                 'results' => 6,
                 'rspn' => 1,
                 'bbox' => "$west,$south~$east,$north",
-                'geocode' => 'Омск, ' . $query,
+                'geocode' => 'Омская область, ' . $query,
             ]);
             $context = stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]);
             $response = @file_get_contents($url, false, $context);
@@ -91,7 +91,7 @@ try {
             $nextMonth = $monthStart->modify('first day of next month');
             $daysInMonth = (int)$monthStart->format('t');
             $pdo = Database::pdo();
-            $appealsQuery = $pdo->prepare('SELECT DAY(call_at) AS day, COUNT(*) AS total FROM appeals WHERE call_at >= ? AND call_at < ? GROUP BY DAY(call_at)');
+            $appealsQuery = $pdo->prepare('SELECT DAY(created_at) AS day, COUNT(*) AS total FROM appeals WHERE created_at >= ? AND created_at < ? GROUP BY DAY(created_at)');
             $appealsQuery->execute([$monthStart->format('Y-m-d H:i:s'), $nextMonth->format('Y-m-d H:i:s')]);
             $outagesQuery = $pdo->prepare("SELECT DAY(created_at) AS day, COUNT(*) AS total FROM outages WHERE created_at >= ? AND created_at < ? AND type IN ('shutdown','damage') GROUP BY DAY(created_at)");
             $outagesQuery->execute([$monthStart->format('Y-m-d H:i:s'), $nextMonth->format('Y-m-d H:i:s')]);
@@ -144,16 +144,27 @@ try {
             $to = api_datetime_end_filter($_POST['to'] ?? $in['to'] ?? null);
             if ($to === null) fail('Для удаления обязательно укажите начало и конец периода.');
             $entity = (string)($in['entity'] ?? '');
-            if (!in_array($entity, ['appeals', 'outages'], true) || $from > $to) fail('Укажите корректный тип и период.');
+            $allowed = ['appeals', 'outages', 'improvements'];
+            if (!in_array($entity, $allowed, true) || $from > $to) fail('Укажите корректный раздел и период.');
+
+            $table = $entity === 'appeals' ? 'appeals' : 'outages';
+            $column = $entity === 'appeals' ? 'call_at' : 'actual_start';
+            $typeCondition = '';
+            $args = [$from, $to];
+            if ($entity === 'outages') {
+                $typeCondition = " AND `type` IN ('shutdown','damage')";
+            } elseif ($entity === 'improvements') {
+                $typeCondition = " AND `type` = 'improvement'";
+            }
+
             $pdo = Database::pdo();
             $pdo->beginTransaction();
             try {
-                $column = $entity === 'appeals' ? 'call_at' : 'actual_start';
-                $query = $pdo->prepare("SELECT COUNT(*) FROM `$entity` WHERE `$column` BETWEEN ? AND ?");
-                $query->execute([$from, $to]);
+                $query = $pdo->prepare("SELECT COUNT(*) FROM `$table` WHERE `$column` BETWEEN ? AND ?" . $typeCondition);
+                $query->execute($args);
                 $deletedCount = (int)$query->fetchColumn();
-                $delete = $pdo->prepare("DELETE FROM `$entity` WHERE `$column` BETWEEN ? AND ?");
-                $delete->execute([$from, $to]);
+                $delete = $pdo->prepare("DELETE FROM `$table` WHERE `$column` BETWEEN ? AND ?" . $typeCondition);
+                $delete->execute($args);
                 audit_log('period_delete', $entity, null, null, ['from' => $from, 'to' => $to, 'count' => $deletedCount]);
                 $pdo->commit();
                 json_response(['ok' => true, 'data' => ['deleted' => $deletedCount]]);

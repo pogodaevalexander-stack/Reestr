@@ -13,7 +13,8 @@ async function deletePeriod(event) {
     return;
   }
   const entity = $('#pd-entity').value;
-  const title = entity === 'appeals' ? 'обращения' : 'отключения';
+  const titles = { appeals: 'обращения', outages: 'отключения', improvements: 'записи благоустройства' };
+  const title = titles[entity] || 'записи';
   if (!confirm(`Удалить все ${title} за период ${fmtDT(from)} — ${fmtDT(to)}? Это действие нельзя отменить.`)) return;
   try {
     const result = await api({ action: 'delete_period' }, {

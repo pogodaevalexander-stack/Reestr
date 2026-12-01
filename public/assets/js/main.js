@@ -145,7 +145,7 @@ async function initMap() {
     { balloonContent: html, hintContent: o.address },
     { iconColor: color, preset: 'islands#circleDotIcon' });
 
-  const isInOmsk = (lat, lng) => {
+  const isInBounds = (lat, lng) => {
     const [[south, west], [north, east]] = window.YMAPS.bounds;
     return lat >= south && lat <= north && lng >= west && lng <= east;
   };
@@ -185,7 +185,7 @@ async function initMap() {
       if (atMs !== null && start !== null && start > atMs) return;
       if (atMs !== null && end !== null && end <= atMs) return;
       if (o.lat == null || o.lng == null) { noCoords++; return; }
-      if (!isInOmsk(Number(o.lat), Number(o.lng))) { outsideOmsk++; return; }
+      if (!isInBounds(Number(o.lat), Number(o.lng))) { outsideOmsk++; return; }
       const t = TYPE[o.type] || TYPE.shutdown;
       const collection = o.type === 'damage' ? cDamage : (o.type === 'improvement' ? cImprovement : cShutdown);
       collection.add(mk(o, t.color,
@@ -202,7 +202,7 @@ async function initMap() {
       if (atMs !== null && call !== null && call > atMs) return;
       if (atMs !== null && deleted !== null && deleted <= atMs) return;
       if (a.lat == null || a.lng == null) { noCoords++; return; }
-      if (!isInOmsk(Number(a.lat), Number(a.lng))) { outsideOmsk++; return; }
+      if (!isInBounds(Number(a.lat), Number(a.lng))) { outsideOmsk++; return; }
       const key = `${a.address}|${a.lat}|${a.lng}`;
       if (!groups.has(key)) {
         groups.set(key, { address: a.address, lat: a.lat, lng: a.lng, calls: 0, last: null });
@@ -234,7 +234,7 @@ async function initMap() {
     const total = cShutdown.getAll().length + cDamage.getAll().length
       + cImprovement.getAll().length + cCall.getAll().length;
     const suffix = (noCoords ? ` · ${noCoords} без координат` : '')
-      + (outsideOmsk ? ` · ${outsideOmsk} вне Омска` : '');
+      + (outsideOmsk ? ` · ${outsideOmsk} вне Омской области` : '');
     if (note) note.textContent = `${total} объектов` + (at ? ` на ${fmtDT(at)}` : ' на карте') + suffix;
     if (label) label.textContent = at ? fmtDT(at) : '—';
   }

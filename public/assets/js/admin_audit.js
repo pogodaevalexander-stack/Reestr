@@ -89,4 +89,4 @@ function summarizeAudit(details) {
 function auditAction(action) {
   return ({ create: 'Создание', update: 'Изменение', close: 'Закрытие', delete: 'Удаление', period_delete: 'Удаление за период', account_create: 'Создание пользователя', account_update: 'Изменение пользователя', account_delete: 'Удаление пользователя' })[action] || action;
 }
-function auditEntity(entity) { return ({ appeal: 'Обращение', outage: 'Отключение', house: 'Адрес', account: 'Пользователь', appeals: 'Обращения', outages: 'Отключения' })[entity] || entity; }
+function auditEntity(entity) { return ({ appeal: 'Обращение', outage: 'Отключение', house: 'Адрес', account: 'Пользователь', appeals: 'Обращения', outages: 'Отключения', improvements: 'Благоустройство' })[entity] || entity; }
