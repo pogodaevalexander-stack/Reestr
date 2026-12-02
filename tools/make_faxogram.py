@@ -23,6 +23,7 @@ IMAGE_REL = "rId6"
 IMAGE_WIDTH = 5940425
 IMAGE_HEIGHT = 1383665
 TEXT_WIDTH_TWIPS = 9355
+DEFAULT_POSITION = 'Оператор диспечерской службы "АО Тепловая компания"'
 
 SAMPLE = {
     "id": 1,
@@ -30,6 +31,8 @@ SAMPLE = {
     "reason": "Отключение горячего водоснабжения от ТК-II-ОШЗ-1 (т/источник ООО «Омсктехуглерод»)",
     "type": "shutdown",
     "operator_name": "Козыренко  И.Ю",
+    "position": DEFAULT_POSITION,
+    "signer_full_name": "Козыренко  И.Ю",
     "actual_start": "2026-09-05 17:00:00",
     "planned_end": "2026-09-07 17:00:00",
     "mkd_count": 18,
@@ -121,12 +124,40 @@ def image_paragraph() -> str:
     return p(drawing, align="center")
 
 
+def signature_cell(text: str, width: int, align: str) -> str:
+    return (
+        f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'
+        + p(r(text), align=align)
+        + "</w:tc>"
+    )
+
+
+def signature_table(position: str, signer: str) -> str:
+    borders = "".join(
+        f'<w:{side} w:val="none" w:sz="0" w:space="0" w:color="auto"/>'
+        for side in ("top", "left", "bottom", "right", "insideH", "insideV")
+    )
+    return (
+        '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblInd w:w="-289" w:type="dxa"/>'
+        f"<w:tblBorders>{borders}</w:tblBorders>"
+        '<w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>'
+        "</w:tblPr>"
+        '<w:tblGrid><w:gridCol w:w="4961"/><w:gridCol w:w="4673"/></w:tblGrid>'
+        "<w:tr>"
+        + signature_cell(position, 4961, "left")
+        + signature_cell(signer, 4673, "right")
+        + "</w:tr></w:tbl>"
+    )
+
+
 def document_xml(outage: dict) -> str:
     oid = int(outage.get("id") or 0)
     address = line(outage.get("address"))
     reason = line(outage.get("reason"))
     outage_type = str(outage.get("type") or "")
     operator = line(outage.get("operator_name")) or "Козыренко  И.Ю"
+    position = line(outage.get("position")) or DEFAULT_POSITION
+    signer = line(outage.get("signer_full_name")) or operator
 
     is_improvement = outage_type == "improvement"
     work = "благоустройства" if is_improvement else "ремонтных работ"
@@ -179,11 +210,7 @@ def document_xml(outage: dict) -> str:
     body.append(p(r("Абоненты предупреждены", bold=True), align="both", ind={"hanging": 181}))
     body.extend([p(""), p(""), p("")])
 
-    body.append(p(r("Зам. Генерального директора"), spacing=True))
-    body.append(p(
-        r("по технической политике–главный инженер") + tab() + r("Р.Г. Завгородний"),
-        tabs=True, spacing=True,
-    ))
+    body.append(signature_table(position, signer))
     body.extend([p(""), p("")])
     body.append(p(r(" " + operator), ind={"hanging": 720}))
     body.append(p(r("      68-39-68     "), ind={"hanging": 720}))

@@ -213,8 +213,9 @@ Reestr-main/
 
 Генератор DOCX-факсограммы по образцу `faxogramm/faxogramm_obrazets.docx`.
 
-- `build(array $outage): string` — читает `faxogramm/image1.png`, собирает ZIP-пакет DOCX в памяти и возвращает бинарную строку;
-- `document(array $outage)` — формирует `word/document.xml`: бланк-изображение **первым элементом**, затем шапка, «ФАКСОГРАММА», адрес, причина, период, список отключаемых объектов, итоговые количества, подписи;
+- `build(array $outage, array $signer = []): string` — читает `faxogramm/image1.png`, собирает ZIP-пакет DOCX в памяти и возвращает бинарную строку; `$signer` содержит `full_name` и `position` подписывающего оператора;
+- `document(array $outage, array $signer = [])` — формирует `word/document.xml`: бланк-изображение **первым элементом**, затем шапка, «ФАКСОГРАММА», адрес, причина, период, список отключаемых объектов, итоговые количества, табличная подпись (должность из аккаунта слева, ФИО оператора справа) вместо блока «Зам. Генерального директора… / Р.Г. Завгородний»;
+- `signatureTable()`, `signatureCell()` — таблица подписи без границ: должность в левой ячейке с выравниванием по левому краю, ФИО в правой — по правому;
 - `imageParagraph()` — вставляет PNG через DrawingML (`rId6`, фиксированные размеры);
 - `p()`, `r()`, `tab()` — конструкторы параграфов, текстовых runs и табуляции;
 - `line()`, `periodPart()`, `supplyPhrase()` — нормализация текста и дат, подбор фразы («горячего водоснабжения» и т.п.) по причине;
@@ -287,7 +288,7 @@ Reestr-main/
 | `admin_delete.php` | **admin** | Массовое удаление обращений/отключений за период. |
 | `admin_stats.php` | авторизованные | Legacy-редирект 302 на `stats.php`. |
 | `export.php` | авторизованные | Формирует XLSX (см. п. 6.3). |
-| `faxogram.php` | авторизованные | По `id` отключения строит DOCX через `FaxogramGenerator` и отдаёт как вложение. |
+| `faxogram.php` | авторизованные | По `id` отключения строит DOCX через `FaxogramGenerator`; подпись берёт из текущей учётной записи (должность `position` и ФИО) и отдаёт файл как вложение. |
 
 ### 6.3 `public/export.php` — экспорт в Excel
 
@@ -382,13 +383,13 @@ Unbounded/Golos Text/JetBrains Mono), каркас (сайдбар, шапка, 
 
 | Таблица | Ключевые поля |
 | --- | --- |
-| `accounts` | `login` (unique), `full_name`, `password_hash`, `role` ENUM(`operator`,`admin`,`user`), `is_active`, `created_at` |
+| `accounts` | `login` (unique), `full_name`, `position` (должность для подписи факсограммы, у всех `Оператор диспечерской службы "АО Тепловая компания"`), `password_hash`, `role` ENUM(`operator`,`admin`,`user`), `is_active`, `created_at` |
 | `houses` | `address` (unique 191), `lat`, `lng`, `created_at` |
 | `outages` | `house_id` (FK → houses, CASCADE), `type` ENUM(`shutdown`,`damage`,`improvement`), `detail_type` ENUM(`full_shutdown`,`supply_without_circulation`,`damage_without_shutdown`), `planned_start`, `actual_start`, `planned_end`, `reason`, `mkd_count`, `social_count`, `other_count`, `operator_name`, `is_active`, `created_at` |
 | `appeals` | `address`, `fio`, `phone`, `subject`, `type` ENUM(`no_hot_water`,`no_heating`,`information`,`other`,`false_call`), `status` ENUM(`in_work`,`completed`), `call_at`, `operator_name`, `lat`, `lng`, `created_at`, `updated_at`, `closed_at`, `closed_by` |
 | `audit_log` | `actor_id`, `actor_name`, `action`, `entity`, `entity_id`, `details` JSON, `created_at` |
 
-Миграции покрывают: роли, `full_name`, `call_at` (из `created_at`), `operator_name`,
+Миграции покрывают: роли, `full_name`, `position` (должность аккаунтов), `call_at` (из `created_at`), `operator_name`,
 `subject`, `type`/`status` обращений, `detail_type`, счётчики, `planned_start`,
 переименование `start_at` → `actual_start`, `closed_at`/`closed_by`, индексы.
 
@@ -403,7 +404,7 @@ Unbounded/Golos Text/JetBrains Mono), каркас (сайдбар, шапка, 
 | Файл | Роль |
 | --- | --- |
 | `tools/add_account.php` | CLI-создание аккаунта: валидация логина/ФИО/пароля, скрытый ввод пароля (PowerShell `Read-Host -AsSecureString` на Windows), первый созданный аккаунт получает роль `admin`, остальные — `operator`. |
-| `tools/make_faxogram.py` | Python-генератор той же факсограммы DOCX (только stdlib): `document_xml`, `package_parts`, `make_docx`, CLI `--json`, `--out`, `--image`, `--set KEY=VALUE`. Удобен для офлайн-проверки шаблона. |
+| `tools/make_faxogram.py` | Python-генератор той же факсограммы DOCX (только stdlib): `document_xml`, `package_parts`, `make_docx`, CLI `--json`, `--out`, `--image`, `--set KEY=VALUE` (для подписи — `position` и `signer_full_name`). Удобен для офлайн-проверки шаблона. |
 | `tools/scan_faxogram_sample.py` | Проверяет DOCX: размеры страницы/полей, число параграфов, что первое изображение идёт **выше первого текста**, перечисляет media. |
 | `dump_docx.py` | Быстрый дамп текста DOCX. |
 | `dump_docx2.py` | Дамп текста + свойств параграфов + связей изображений. |

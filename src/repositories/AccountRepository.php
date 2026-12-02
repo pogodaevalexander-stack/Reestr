@@ -34,7 +34,7 @@ final class AccountRepository
     public function all(): array
     {
         return $this->db->query(
-            'SELECT id, login, full_name, role, is_active, created_at FROM accounts ORDER BY full_name, login'
+            'SELECT id, login, full_name, position, role, is_active, created_at FROM accounts ORDER BY full_name, login'
         )->fetchAll();
     }
 
@@ -46,9 +46,9 @@ final class AccountRepository
         self::validateRole($role);
 
         $st = $this->db->prepare(
-            'INSERT INTO accounts (login, full_name, password_hash, role, is_active) VALUES (?, ?, ?, ?, 1)'
+            'INSERT INTO accounts (login, full_name, position, password_hash, role, is_active) VALUES (?, ?, ?, ?, ?, 1)'
         );
-        $st->execute([$login, $fullName, password_hash($password, PASSWORD_DEFAULT), $role]);
+        $st->execute([$login, $fullName, OPERATOR_POSITION, password_hash($password, PASSWORD_DEFAULT), $role]);
     }
 
     public function update(int $id, string $login, string $fullName, string $role, bool $isActive, string $password, int $actorId): void

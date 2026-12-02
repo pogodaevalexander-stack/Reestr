@@ -66,8 +66,8 @@ try {
 
     $admins = (int)$pdo->query("SELECT COUNT(*) FROM accounts WHERE role = 'admin'")->fetchColumn();
     $role = $admins === 0 ? 'admin' : 'operator';
-    $insert = $pdo->prepare('INSERT INTO accounts (login, full_name, password_hash, role, is_active) VALUES (?, ?, ?, ?, 1)');
-    $insert->execute([$login, $fullName, password_hash($password, PASSWORD_DEFAULT), $role]);
+    $insert = $pdo->prepare('INSERT INTO accounts (login, full_name, position, password_hash, role, is_active) VALUES (?, ?, ?, ?, ?, 1)');
+    $insert->execute([$login, $fullName, OPERATOR_POSITION, password_hash($password, PASSWORD_DEFAULT), $role]);
     echo "Аккаунт успешно создан (роль: " . ($role === 'admin' ? 'администратор' : 'оператор') . ").\n";
 } catch (Throwable $error) {
     fwrite(STDERR, 'Ошибка: ' . $error->getMessage() . PHP_EOL);

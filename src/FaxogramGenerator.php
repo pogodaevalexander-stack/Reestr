@@ -7,7 +7,11 @@ final class FaxogramGenerator
     private const IMAGE_HEIGHT = 1383665;
     private const TEXT_WIDTH_TWIPS = 9355;
 
-    public static function build(array $outage): string
+    /**
+     * @param array $outage данные отключения
+     * @param array $signer  подписывающий: full_name и position из учётной записи оператора
+     */
+    public static function build(array $outage, array $signer = []): string
     {
         $imagePath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'faxogramm' . DIRECTORY_SEPARATOR . 'image1.png';
         $image = @file_get_contents($imagePath);
@@ -16,7 +20,7 @@ final class FaxogramGenerator
         return self::zip([
             '[Content_Types].xml'          => self::contentTypes(),
             '_rels/.rels'                  => self::rootRels(),
-            'word/document.xml'            => self::document($outage),
+            'word/document.xml'            => self::document($outage, $signer),
             'word/_rels/document.xml.rels' => self::documentRels(),
             'word/styles.xml'              => self::styles(),
             'word/media/image1.png'        => $image,
@@ -25,7 +29,7 @@ final class FaxogramGenerator
 
     /* ---------- XML ---------- */
 
-    private static function document(array $outage): string
+    private static function document(array $outage, array $signer = []): string
     {
         $id       = (int)($outage['id'] ?? 0);
         $address  = self::line($outage['address'] ?? '');
@@ -33,6 +37,12 @@ final class FaxogramGenerator
         $type     = (string)($outage['type'] ?? '');
         $operator = self::line($outage['operator_name'] ?? 'Козыренко  И.Ю');
         if ($operator === '') $operator = 'Козыренко  И.Ю';
+
+        // Подпись факсограммы берётся из активной учётной записи оператора.
+        $position    = self::line($signer['position'] ?? '');
+        $signerName  = self::line($signer['full_name'] ?? '');
+        if ($position === '') $position = OPERATOR_POSITION;
+        if ($signerName === '') $signerName = $operator;
 
         $isImprovement = $type === 'improvement';
         $work   = $isImprovement ? 'благоустройства' : 'ремонтных работ';
@@ -97,11 +107,8 @@ final class FaxogramGenerator
         $p[] = self::p('');
         $p[] = self::p('');
 
-        $p[] = self::p(self::r('Зам. Генерального директора'), ['spacing' => true]);
-        $p[] = self::p(
-            self::r('по технической политике–главный инженер') . self::tab() . self::r('Р.Г. Завгородний'),
-            ['tabs' => true, 'spacing' => true]
-        );
+        // Подпись — таблица из двух ячеек: должность слева, ФИО справа.
+        $p[] = self::signatureTable($position, $signerName);
         $p[] = self::p('');
         $p[] = self::p('');
         $p[] = self::p(self::r(' ' . $operator), ['ind' => ['hanging' => 720]]);
@@ -123,6 +130,33 @@ final class FaxogramGenerator
             . '<w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/>'
             . '<w:cols w:space="708"/><w:docGrid w:linePitch="360"/>'
             . '</w:sectPr></w:body></w:document>';
+    }
+
+    /** Табличная подпись: слева должность, справа ФИО. */
+    private static function signatureTable(string $position, string $signerName): string
+    {
+        $borders = '';
+        foreach (['top', 'left', 'bottom', 'right', 'insideH', 'insideV'] as $side) {
+            $borders .= '<w:' . $side . ' w:val="none" w:sz="0" w:space="0" w:color="auto"/>';
+        }
+
+        return '<w:tbl>'
+            . '<w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblInd w:w="-289" w:type="dxa"/>'
+            . '<w:tblBorders>' . $borders . '</w:tblBorders>'
+            . '<w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>'
+            . '</w:tblPr>'
+            . '<w:tblGrid><w:gridCol w:w="4961"/><w:gridCol w:w="4673"/></w:tblGrid>'
+            . '<w:tr>'
+            . self::signatureCell($position, 4961, 'left')
+            . self::signatureCell($signerName, 4673, 'right')
+            . '</w:tr></w:tbl>';
+    }
+
+    private static function signatureCell(string $text, int $width, string $align): string
+    {
+        return '<w:tc><w:tcPr><w:tcW w:w="' . $width . '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'
+            . self::p(self::r($text), ['align' => $align])
+            . '</w:tc>';
     }
 
     private static function imageParagraph(): string

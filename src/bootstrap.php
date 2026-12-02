@@ -115,6 +115,8 @@ function verify_csrf_token($token): bool
 }
 
 define('BASE', app_base_url());
+/** Должность, которая указывается в подписи факсограммы и назначается всем аккаунтам. */
+define('OPERATOR_POSITION', 'Оператор диспечерской службы "АО Тепловая компания"');
 define('YANDEX_MAPS_KEY', trim(strval(config()['yandex_maps_api_key'] ?? '76d84887-204c-4c2c-bc82-b0b1bbe77288')));
 define('YANDEX_GEOCODER_KEY', trim(strval(config()['yandex_geocoder_api_key'] ?? 'c3256984-03a4-4c60-b80d-e299efbce82d')));
 define('MAP_CENTER', config()['map_center']);
@@ -291,6 +293,13 @@ function ensure_feature_schema(): void
     if ($roleType !== null && strpos($roleType, "'user'") === false) {
         $pdo->exec("ALTER TABLE accounts MODIFY role ENUM('operator','admin','user') NOT NULL DEFAULT 'operator'");
     }
+
+    // Должность для подписи факсограммы: добавляем поле и заполняем пустые значения.
+    if ($columnType('accounts', 'position') === null) {
+        $pdo->exec("ALTER TABLE accounts ADD COLUMN position VARCHAR(255) NOT NULL DEFAULT '" . OPERATOR_POSITION . "' AFTER full_name");
+    }
+    $st = $pdo->prepare("UPDATE accounts SET position = ? WHERE position IS NULL OR position = ''");
+    $st->execute([OPERATOR_POSITION]);
 
     $outageType = $columnType('outages', 'type');
     if ($outageType !== null) {

@@ -11,12 +11,13 @@
 CREATE DATABASE IF NOT EXISTS `reestr` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `reestr`;
 
--- 1. Учётные записи: оператор/администратор/пользователь (только просмотр), отображаемое ФИО, bcrypt-хэш,
---    активность и дата создания.
+-- 1. Учётные записи: оператор/администратор/пользователь (только просмотр), отображаемое ФИО,
+--    должность (используется в подписи факсограммы), bcrypt-хэш, активность и дата создания.
 CREATE TABLE IF NOT EXISTS `accounts` (
   `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `login`         VARCHAR(64) NOT NULL,
   `full_name`     VARCHAR(255) NOT NULL DEFAULT '',
+  `position`      VARCHAR(255) NOT NULL DEFAULT 'Оператор диспечерской службы "АО Тепловая компания"',
   `password_hash` VARCHAR(255) NOT NULL,
   `role`          ENUM('operator','admin','user') NOT NULL DEFAULT 'operator',
   `is_active`     TINYINT(1) NOT NULL DEFAULT 1,
@@ -113,12 +114,21 @@ BEGIN
   DECLARE index_count INT DEFAULT 0;
   DECLARE old_type_count INT DEFAULT 0;
 
-  -- Аккаунты: ФИО и роль добавлялись в разных версиях приложения.
+  -- Аккаунты: ФИО, должность и роль добавлялись в разных версиях приложения.
   SELECT COUNT(*) INTO column_count FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'full_name';
   IF column_count = 0 THEN
     ALTER TABLE `accounts` ADD COLUMN `full_name` VARCHAR(255) NOT NULL DEFAULT '' AFTER `login`;
   END IF;
+
+  -- Должность для подписи факсограммы. У всех аккаунтов используется одно значение.
+  SELECT COUNT(*) INTO column_count FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'position';
+  IF column_count = 0 THEN
+    ALTER TABLE `accounts` ADD COLUMN `position` VARCHAR(255) NOT NULL DEFAULT 'Оператор диспечерской службы "АО Тепловая компания"' AFTER `full_name`;
+  END IF;
+  UPDATE `accounts` SET `position` = 'Оператор диспечерской службы "АО Тепловая компания"'
+    WHERE `position` IS NULL OR `position` = '';
 
   SELECT COUNT(*) INTO column_count FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'role';
