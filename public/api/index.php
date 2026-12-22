@@ -55,7 +55,7 @@ try {
                 'rspn' => 1,
                 'bbox' => "$west,$south~$east,$north",
                 'geocode' => 'Омская область, ' . $query,
-            ]);
+            ], '', '&');
             $context = stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]);
             $response = @file_get_contents($url, false, $context);
             $decoded = is_string($response) ? json_decode($response, true) : null;
