@@ -60,7 +60,39 @@ try {
             $response = @file_get_contents($url, false, $context);
             $decoded = is_string($response) ? json_decode($response, true) : null;
             if (!is_array($decoded)) {
-                fail('Не удалось получить ответ от Геокодера Яндекса. Проверьте ключ и подключение.', 502);
+                $detail = '';
+                $lastErr = error_get_last()['message'] ?? '';
+                if ($lastErr !== '') {
+                    $detail = (string)preg_replace('/([?&]apikey=)[^&\s]+/i', '$1***', $lastErr);
+                } elseif (isset($http_response_header[0])) {
+                    $detail = (string)$http_response_header[0];
+                }
+
+                if (function_exists('curl_init')) {
+                    $ch = curl_init($url);
+                    curl_setopt_array($ch, [
+                        CURLOPT_RETURNTRANSFER => true,
+                        CURLOPT_TIMEOUT => 8,
+                        CURLOPT_CONNECTTIMEOUT => 5,
+                        CURLOPT_HTTPHEADER => ['Accept: application/json'],
+                    ]);
+                    $curlResponse = curl_exec($ch);
+                    $curlErr = curl_error($ch);
+                    $curlCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    curl_close($ch);
+                    $curlDecoded = is_string($curlResponse) ? json_decode($curlResponse, true) : null;
+                    if (is_array($curlDecoded)) {
+                        $decoded = $curlDecoded;
+                        $response = $curlResponse;
+                    } else {
+                        $curlDetail = $curlErr !== '' ? $curlErr : ('HTTP ' . $curlCode);
+                        $detail = trim($detail . '; curl: ' . (string)preg_replace('/([?&]apikey=)[^&\s]+/i', '$1***', $curlDetail), '; ');
+                    }
+                }
+
+                if (!is_array($decoded)) {
+                    fail('Не удалось получить ответ от Геокодера Яндекса. ' . ($detail !== '' ? ('Причина: ' . $detail) : 'Проверьте ключ и подключение.'), 502);
+                }
             }
 
             $members = $decoded['response']['GeoObjectCollection']['featureMember'] ?? [];
