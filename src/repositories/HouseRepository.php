@@ -12,19 +12,57 @@ final class HouseRepository
     /** Все дома, опционально поиск по ID или адресу. */
     public function all(?string $q = null): array
     {
+        $q = $q !== null ? trim($q) : null;
+
+        if ($q !== null && $q !== '') {
+            // Подсказки адреса: ищем и в реестре домов, и среди уже введённых адресов обращений.
+            // Токенизация делает поиск устойчивым к лишним пробелам и разному порядку слов.
+            $tokens = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $tokenConds = [];
+            $tokenArgs = [];
+            foreach ($tokens as $token) {
+                $tokenConds[] = 'address LIKE ?';
+                $tokenArgs[] = '%' . $token . '%';
+            }
+            $tokenWhere = $tokenConds ? implode(' AND ', $tokenConds) : 'address LIKE ?';
+            if (!$tokenConds) {
+                $tokenArgs[] = '%' . $q . '%';
+            }
+
+            $sql = "SELECT MIN(id) AS id, address, MAX(lat) AS lat, MAX(lng) AS lng,
+                           MAX(active_outages) AS active_outages, MIN(src_priority) AS src_priority
+                    FROM (
+                        SELECT h.id, h.address, h.lat, h.lng,
+                               (SELECT COUNT(*) FROM outages o
+                                 WHERE o.house_id = h.id AND o.is_active = 1 AND o.type IN ('shutdown','damage')) AS active_outages,
+                               1 AS src_priority
+                        FROM houses h
+                        WHERE CAST(h.id AS CHAR) = ? OR ($tokenWhere)
+
+                        UNION ALL
+
+                        SELECT NULL AS id, a.address, a.lat, a.lng, 0 AS active_outages, 2 AS src_priority
+                        FROM appeals a
+                        WHERE $tokenWhere
+                          AND a.address IS NOT NULL AND a.address <> ''
+                    ) t
+                    GROUP BY address
+                    ORDER BY MIN(src_priority) ASC, address ASC
+                    LIMIT 20";
+
+            $args = array_merge([$q], $tokenArgs, $tokenArgs);
+            $st = $this->db->prepare($sql);
+            $st->execute($args);
+            return $st->fetchAll();
+        }
+
         $sql = 'SELECT h.*,
                        (SELECT COUNT(*) FROM outages o
                          WHERE o.house_id = h.id AND o.is_active = 1 AND o.type IN (\'shutdown\',\'damage\')) AS active_outages
-                FROM houses h';
-        $args = [];
-        if ($q !== null && trim($q) !== '') {
-            $q = trim($q);
-            $sql .= ' WHERE CAST(h.id AS CHAR) = ? OR h.address LIKE ?';
-            $args = [$q, '%' . $q . '%'];
-        }
-        $sql .= ' ORDER BY h.address ASC';
+                FROM houses h
+                ORDER BY h.address ASC';
         $st = $this->db->prepare($sql);
-        $st->execute($args);
+        $st->execute();
         return $st->fetchAll();
     }
 

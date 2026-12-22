@@ -39,9 +39,14 @@ if ($type === 'appeals') {
     $records = (new OutageRepository())->list(null, 'all', 'all', $from, $to);
     $rows = [$headers];
     foreach ($records as $record) {
+        $isImprovement = (string)$record['type'] === 'improvement';
+        $detail = $isImprovement
+            ? ((int)($record['pipe_insulation'] ?? 0) === 1 ? 'Изоляция труб' : '')
+            : export_outage_detail((string)$record['detail_type']);
+        $typeLabel = export_outage_type((string)$record['type']) . ($detail !== '' ? ' ? ' . $detail : '');
         $rows[] = [
             $record['id'], $record['address'], $record['house_id'],
-            export_outage_type((string)$record['type']) . ' — ' . export_outage_detail((string)$record['detail_type']), $record['reason'],
+            $typeLabel, $record['reason'],
             $record['type'] === 'improvement' ? null : $record['planned_start'],
             $record['type'] === 'improvement' ? null : $record['actual_start'],
             (int)$record['is_active'] === 1 ? 'Активно' : 'Восстановлено',

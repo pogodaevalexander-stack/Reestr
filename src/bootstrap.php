@@ -327,6 +327,9 @@ function ensure_feature_schema(): void
             $pdo->exec("ALTER TABLE outages ADD COLUMN `$column` $definition");
         }
     }
+    if ($columnType('outages', 'pipe_insulation') === null) {
+        $pdo->exec("ALTER TABLE outages ADD COLUMN `pipe_insulation` TINYINT(1) NOT NULL DEFAULT 0 AFTER `other_count`");
+    }
     if ($columnType('appeals', 'operator_name') === null) {
         $pdo->exec("ALTER TABLE appeals ADD COLUMN operator_name VARCHAR(255) NOT NULL DEFAULT '' AFTER call_at");
     }

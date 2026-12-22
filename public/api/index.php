@@ -184,7 +184,7 @@ try {
 
             // Отключения + благоустройства: активные записи с координатами.
             $outages = $pdo->query("
-                SELECT o.id, o.type, o.reason, o.actual_start, h.address, h.lat, h.lng
+                SELECT o.id, o.type, o.reason, o.actual_start, o.pipe_insulation, h.address, h.lat, h.lng
                 FROM outages o
                 JOIN houses h ON h.id = o.house_id
                 WHERE o.is_active = 1
@@ -219,6 +219,7 @@ try {
                     'type'         => (string)($before['type'] ?? 'shutdown'),
                     'reason'       => $before['reason'] ?? null,
                     'actual_start' => $before['actual_start'] ?? null,
+                    'pipe_insulation' => (int)($before['pipe_insulation'] ?? 0),
                     'address'      => $address,
                     'lat'          => $lat,
                     'lng'          => $lng,
@@ -334,6 +335,7 @@ try {
                     $mkdCount = filter_var($in['mkd_count'] ?? null, FILTER_VALIDATE_INT);
                     $socialCount = filter_var($in['social_count'] ?? null, FILTER_VALIDATE_INT);
                     $otherCount = filter_var($in['other_count'] ?? null, FILTER_VALIDATE_INT);
+                    $pipeInsulation = !empty($in['pipe_insulation']) ? 1 : 0;
 
                     if (!OutageRepository::validType($type)) fail('Выберите категорию отключения.');
                     if (!OutageRepository::validDetail($detailType)) fail('Выберите вид отключения.');
@@ -358,7 +360,7 @@ try {
 
                     $id = $r->create($houseId, $type, $detailType, $plannedStart, $actualStart, $reason !== '' ? $reason : null, $planned,
                         $type === 'improvement' ? 0 : (int)$mkdCount, $type === 'improvement' ? 0 : (int)$socialCount,
-                        $type === 'improvement' ? 0 : (int)$otherCount, $operatorName);
+                        $type === 'improvement' ? 0 : (int)$otherCount, $operatorName, $type === 'improvement' ? $pipeInsulation : 0);
                     audit_log('create', 'outage', $id, null, $r->find($id));
                     json_response(['ok' => true, 'data' => ['id' => $id]], 201);
                 }
@@ -375,6 +377,9 @@ try {
                             $in[$countField] = $count;
                         }
                     }
+                    if (array_key_exists('pipe_insulation', $in)) {
+                        $in['pipe_insulation'] = !empty($in['pipe_insulation']) ? 1 : 0;
+                    }
                     $before = $r->find($id);
                     if ($before === null) fail('Отключение не найдено.', 404);
                     if (($in['type'] ?? $before['type']) === 'improvement') {
@@ -383,6 +388,8 @@ try {
                         $in['mkd_count'] = 0;
                         $in['social_count'] = 0;
                         $in['other_count'] = 0;
+                    } else {
+                        $in['pipe_insulation'] = 0;
                     }
                     if (isset($in['address'])) {
                         $in['house_id'] = (new HouseRepository())->findOrCreate(trim((string)$in['address']), self_lat($in), self_lng($in));

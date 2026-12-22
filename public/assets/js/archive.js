@@ -184,10 +184,13 @@ function archiveTypeInfo(entry) {
     };
   }
   const type = ['shutdown', 'damage', 'improvement'].includes(record.type) ? record.type : 'shutdown';
+  const detail = type === 'improvement'
+    ? (Number(record.pipe_insulation) === 1 ? 'Изоляция труб' : '')
+    : (OUTAGE_DETAIL[record.detail_type] || '');
   return {
     label: OUTAGE_TYPE[type],
     cls: `category-${type}`,
-    detail: OUTAGE_DETAIL[record.detail_type] || '',
+    detail,
   };
 }
 

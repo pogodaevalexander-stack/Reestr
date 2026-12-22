@@ -655,3 +655,8 @@ body.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* checkbox field */
+.check-field { gap: 8px; }
+.check-inline { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.check-inline input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--red); cursor: pointer; }

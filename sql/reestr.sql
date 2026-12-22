@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS `outages` (
   `mkd_count`     INT UNSIGNED NOT NULL DEFAULT 0,
   `social_count`  INT UNSIGNED NOT NULL DEFAULT 0,
   `other_count`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `pipe_insulation` TINYINT(1) NOT NULL DEFAULT 0,
   `operator_name` VARCHAR(255) NOT NULL DEFAULT '',
   `is_active`     TINYINT(1) NOT NULL DEFAULT 1,
   `created_at`    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

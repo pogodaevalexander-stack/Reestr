@@ -67,6 +67,13 @@ require __DIR__ . '/partials/head.php';
         <span class="field-label">Количество прочего</span>
         <input type="number" id="of-other-count" min="0" step="1" required>
       </label>
+      <div class="field check-field" id="of-pipe-insulation-field" hidden>
+        <span class="field-label">Изоляция труб</span>
+        <label class="check-inline" for="of-pipe-insulation">
+          <input type="checkbox" id="of-pipe-insulation" value="1">
+          <span>Изоляция труб установлена</span>
+        </label>
+      </div>
       <label class="field">
         <span class="field-label">Причина</span>
         <textarea id="of-reason" class="reason-input" placeholder="Причина" rows="5"></textarea>

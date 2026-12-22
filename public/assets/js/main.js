@@ -188,6 +188,7 @@ async function initMap() {
       if (!isInBounds(Number(o.lat), Number(o.lng))) { outsideOmsk++; return; }
       const t = TYPE[o.type] || TYPE.shutdown;
       const collection = o.type === 'damage' ? cDamage : (o.type === 'improvement' ? cImprovement : cShutdown);
+      const detailLabel = (o.type === 'improvement' && Number(o.pipe_insulation) === 1) ? ' · Изоляция труб' : '';
       collection.add(mk(o, t.color,
         `<div class="mbal"><b>${esc(o.address)}</b>`
         + `<span class="mbal-tag" style="--c:${t.color}">${t.label} · отключено</span>`

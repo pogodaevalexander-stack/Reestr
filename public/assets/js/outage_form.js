@@ -20,6 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
     mkd: $('#of-mkd-count'),
     social: $('#of-social-count'),
     other: $('#of-other-count'),
+    pipeInsulation: $('#of-pipe-insulation'),
+    pipeInsulationField: $('#of-pipe-insulation-field'),
     reason: $('#of-reason'),
     plannedStart: $('#of-planned-start'),
     actualStart: $('#of-actual-start'),
@@ -66,6 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function applyType() {
     const improvement = isImprovement();
     outageOnlyFields.forEach((field) => { field.hidden = improvement; });
+    if (el.pipeInsulationField) el.pipeInsulationField.hidden = !improvement;
     el.reason.placeholder = improvement ? 'Описание работ' : 'Причина отключения';
   }
 
@@ -99,6 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
         el.mkd.value = o.mkd_count ?? 0;
         el.social.value = o.social_count ?? 0;
         el.other.value = o.other_count ?? 0;
+        if (el.pipeInsulation) el.pipeInsulation.checked = Number(o.pipe_insulation) === 1;
         el.plannedStart.value = toLocal(o.planned_start || o.actual_start);
         el.actualStart.value = toLocal(o.actual_start);
         el.plannedEnd.value = toLocal(o.planned_end);
@@ -137,6 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
       el.social.value = o.social_count ?? 0;
       el.other.value = o.other_count ?? 0;
       el.reason.value = o.reason || '';
+      if (el.pipeInsulation) el.pipeInsulation.checked = Number(o.pipe_insulation) === 1;
       el.plannedStart.value = toLocal(o.planned_start);
       el.actualStart.value = toLocal(o.actual_start);
       el.plannedEnd.value = toLocal(o.planned_end);
@@ -188,10 +193,14 @@ document.addEventListener('DOMContentLoaded', () => {
         actual_start: el.actualStart.value,
         planned_end: el.plannedEnd.value,
       });
-    } else if (el.actualStart.value) {
-      body.planned_start = el.plannedStart.value || '';
-      body.actual_start = el.actualStart.value || '';
-      body.planned_end = el.plannedEnd.value || '';
+      body.pipe_insulation = 0;
+    } else {
+      body.pipe_insulation = el.pipeInsulation && el.pipeInsulation.checked ? 1 : 0;
+      if (el.actualStart.value) {
+        body.planned_start = el.plannedStart.value || '';
+        body.actual_start = el.actualStart.value || '';
+        body.planned_end = el.plannedEnd.value || '';
+      }
     }
 
     const baselineAddress = original

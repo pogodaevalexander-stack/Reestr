@@ -89,12 +89,12 @@ final class OutageRepository
         return $row === false ? null : $row;
     }
 
-    public function create(int $houseId, string $type, string $detailType, ?string $plannedStart, string $actualStart, ?string $reason, ?string $plannedEnd, int $mkdCount, int $socialCount, int $otherCount, string $operatorName): int
+    public function create(int $houseId, string $type, string $detailType, ?string $plannedStart, string $actualStart, ?string $reason, ?string $plannedEnd, int $mkdCount, int $socialCount, int $otherCount, string $operatorName, int $pipeInsulation = 0): int
     {
         $st = $this->db->prepare(
-            'INSERT INTO outages (house_id, type, detail_type, planned_start, actual_start, reason, planned_end, mkd_count, social_count, other_count, operator_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO outages (house_id, type, detail_type, planned_start, actual_start, reason, planned_end, mkd_count, social_count, other_count, pipe_insulation, operator_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
-        $st->execute([$houseId, $type, $detailType, $plannedStart, $actualStart, $reason, $plannedEnd, $mkdCount, $socialCount, $otherCount, $operatorName]);
+        $st->execute([$houseId, $type, $detailType, $plannedStart, $actualStart, $reason, $plannedEnd, $mkdCount, $socialCount, $otherCount, $pipeInsulation, $operatorName]);
         return (int)$this->db->lastInsertId();
     }
 
@@ -115,6 +115,7 @@ final class OutageRepository
         if (array_key_exists('mkd_count', $in))     { $set[] = 'mkd_count = ?'; $args[] = (int)$in['mkd_count']; }
         if (array_key_exists('social_count', $in))  { $set[] = 'social_count = ?'; $args[] = (int)$in['social_count']; }
         if (array_key_exists('other_count', $in))   { $set[] = 'other_count = ?'; $args[] = (int)$in['other_count']; }
+        if (array_key_exists('pipe_insulation', $in)) { $set[] = 'pipe_insulation = ?'; $args[] = (int)(bool)$in['pipe_insulation']; }
         if (array_key_exists('is_active', $in))     { $set[] = 'is_active = ?';   $args[] = (int)(bool)$in['is_active']; }
 
         if (!$set) {
