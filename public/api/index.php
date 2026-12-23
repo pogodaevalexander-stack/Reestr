@@ -144,6 +144,47 @@ try {
             $stats = (new AppealRepository())->operatorStats($from, $to);
             json_response(['ok' => true, 'data' => $stats]);
 
+        case 'records_stats': {
+            $from = api_datetime_filter($_GET['from'] ?? null);
+            $to = api_datetime_end_filter($_GET['to'] ?? null);
+            $pdo = Database::pdo();
+            $appealsWhere = [];
+            $outagesWhere = ["type IN ('shutdown','damage')"];
+            $improvementsWhere = ["type = 'improvement'"];
+            $insulationWhere = ["type = 'improvement'", "pipe_insulation = 1"];
+            $appealsArgs = [];
+            $outagesArgs = [];
+            $improvementsArgs = [];
+            $insulationArgs = [];
+            if ($from !== null) {
+                $appealsWhere[] = 'created_at >= ?'; $appealsArgs[] = $from;
+                $outagesWhere[] = 'created_at >= ?'; $outagesArgs[] = $from;
+                $improvementsWhere[] = 'created_at >= ?'; $improvementsArgs[] = $from;
+                $insulationWhere[] = 'created_at >= ?'; $insulationArgs[] = $from;
+            }
+            if ($to !== null) {
+                $appealsWhere[] = 'created_at <= ?'; $appealsArgs[] = $to;
+                $outagesWhere[] = 'created_at <= ?'; $outagesArgs[] = $to;
+                $improvementsWhere[] = 'created_at <= ?'; $improvementsArgs[] = $to;
+                $insulationWhere[] = 'created_at <= ?'; $insulationArgs[] = $to;
+            }
+            $count = static function (string $sql, array $args) use ($pdo): int {
+                $st = $pdo->prepare($sql);
+                $st->execute($args);
+                return (int)$st->fetchColumn();
+            };
+            $appealsSql = 'SELECT COUNT(*) FROM appeals' . ($appealsWhere ? ' WHERE ' . implode(' AND ', $appealsWhere) : '');
+            $outagesSql = 'SELECT COUNT(*) FROM outages WHERE ' . implode(' AND ', $outagesWhere);
+            $improvementsSql = 'SELECT COUNT(*) FROM outages WHERE ' . implode(' AND ', $improvementsWhere);
+            $insulationSql = 'SELECT COUNT(*) FROM outages WHERE ' . implode(' AND ', $insulationWhere);
+            json_response(['ok' => true, 'data' => [
+                'appeals' => $count($appealsSql, $appealsArgs),
+                'outages' => $count($outagesSql, $outagesArgs),
+                'improvements' => $count($improvementsSql, $improvementsArgs),
+                'pipe_insulation' => $count($insulationSql, $insulationArgs),
+            ]]);
+        }
+
         case 'audit': {
             api_admin_only($apiUser);
             $from = api_datetime_filter($_GET['from'] ?? null);

@@ -31,19 +31,29 @@ if ($type === 'appeals') {
         ];
     }
 } elseif ($type === 'outages') {
-    $sheetName = 'Отключения';
-    $filename = 'outages_' . date('Ymd_His') . '.xlsx';
+    $kind = (string)($_GET['kind'] ?? 'all');
+    $listType = $kind === 'improvements' ? 'improvement' : ($kind === 'outages' ? 'outage' : 'all');
+    $sheetName = $kind === 'improvements' ? 'Благоустройство' : ($kind === 'outages' ? 'Отключения' : 'Отключения и благоустройство');
+    $filename = ($kind === 'improvements' ? 'improvements_' : ($kind === 'outages' ? 'outages_' : 'outages_all_')) . date('Ymd_His') . '.xlsx';
     $headers = ['Номер записи', 'Адрес', 'ID дома', 'Тип / вид', 'Причина', 'Планируемое начало', 'Фактическое начало', 'Статус', 'Плановое восстановление', 'МКД, шт.', 'Соц. объекты, шт.', 'Прочее, шт.', 'ФИО оператора, зарегистрировавшего отключение', 'Дата регистрации'];
     $dateColumns = [5, 6, 8, 13];
     $numericColumns = [0, 2, 9, 10, 11];
-    $records = (new OutageRepository())->list(null, 'all', 'all', $from, $to);
+    $records = (new OutageRepository())->list(null, $listType, 'all', $from, $to);
     $rows = [$headers];
     foreach ($records as $record) {
         $isImprovement = (string)$record['type'] === 'improvement';
-        $detail = $isImprovement
-            ? ((int)($record['pipe_insulation'] ?? 0) === 1 ? 'Изоляция труб' : '')
-            : export_outage_detail((string)$record['detail_type']);
-        $typeLabel = export_outage_type((string)$record['type']) . ($detail !== '' ? ' ? ' . $detail : '');
+        if ($isImprovement) {
+            $detail = (int)($record['pipe_insulation'] ?? 0) === 1 ? 'Изоляция труб' : '';
+        } elseif ((string)$record['type'] === 'shutdown') {
+            $detail = (string)$record['detail_type'] === 'supply_without_circulation' ? 'Подача без циркуляции' : 'Полное отключение';
+        } elseif ((string)$record['type'] === 'damage') {
+            $detail = (string)$record['detail_type'] === 'damage_without_shutdown'
+                ? 'Повреждение без отключения'
+                : ((string)$record['detail_type'] === 'supply_without_circulation' ? 'Подача без циркуляции' : 'Полное отключение');
+        } else {
+            $detail = export_outage_detail((string)$record['detail_type']);
+        }
+        $typeLabel = export_outage_type((string)$record['type']) . ($detail !== '' ? ' / ' . $detail : '');
         $rows[] = [
             $record['id'], $record['address'], $record['house_id'],
             $typeLabel, $record['reason'],

@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#st-from').addEventListener('change', updateStatsFilterLabel);
   $('#st-to').addEventListener('change', updateStatsFilterLabel);
   $('#st-filter-search').addEventListener('click', () => {
-    loadOperatorStats();
+    loadStatsPage();
     popup.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
   });
@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#st-from').value = '';
     $('#st-to').value = '';
     updateStatsFilterLabel();
-    loadOperatorStats();
+    loadStatsPage();
   });
   document.addEventListener('pointerdown', (event) => {
     if (!picker.contains(event.target)) {
@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
       toggle.setAttribute('aria-expanded', 'false');
     }
   });
-  loadOperatorStats();
+  loadStatsPage();
 });
 
 function updateStatsFilterLabel() {
@@ -44,11 +44,26 @@ function updateStatsFilterLabel() {
   $('#st-filter-toggle').querySelector('span').textContent = active ? `Фильтр: ${active}` : 'Фильтр';
 }
 
+async function loadStatsPage() {
+  await Promise.all([loadOperatorStats(), loadRecordStats()]);
+}
+
 async function loadOperatorStats() {
   try {
     const result = await api({ action: 'operator_stats', from: $('#st-from').value, to: $('#st-to').value });
     operatorRows = result.data;
     renderOperatorStats();
+  } catch (error) { toast(error.message, 'err'); }
+}
+
+async function loadRecordStats() {
+  try {
+    const result = await api({ action: 'records_stats', from: $('#st-from').value, to: $('#st-to').value });
+    const d = result.data || {};
+    $('#st-appeals').textContent = d.appeals ?? 0;
+    $('#st-outages').textContent = d.outages ?? 0;
+    $('#st-improvements').textContent = d.improvements ?? 0;
+    $('#st-insulation').textContent = d.pipe_insulation ?? 0;
   } catch (error) { toast(error.message, 'err'); }
 }
 

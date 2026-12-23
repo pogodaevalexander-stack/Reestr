@@ -17,7 +17,7 @@ require __DIR__ . '/partials/head.php';
         <p class="panel-sub" id="ot-count">записей: 0</p>
       </div>
       <div class="header-actions">
-        <?php if (!$isImprovementPage): ?><a class="btn ghost excel-export" href="<?= BASE ?>/export.php?type=outages" download="outages.xlsx" data-filename="outages.xlsx">Экспорт в Excel</a><?php endif; ?>
+        <a class="btn ghost excel-export" href="<?= BASE ?>/export.php?type=outages&kind=<?= $isImprovementPage ? 'improvements' : 'outages' ?>" download="<?= $isImprovementPage ? 'improvements.xlsx' : 'outages.xlsx' ?>" data-filename="<?= $isImprovementPage ? 'improvements.xlsx' : 'outages.xlsx' ?>">Экспорт в Excel</a>
         <?php if (($currentUser['role'] ?? '') !== 'user'): ?><a class="btn primary" href="<?= e($newUrl) ?>"><?= $isImprovementPage ? 'Новое благоустройство' : 'Новое отключение' ?></a><?php endif; ?>
       </div>
     </div>

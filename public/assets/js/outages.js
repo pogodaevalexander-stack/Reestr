@@ -195,7 +195,21 @@ function renderOutages(rows) {
       <td><span class="idchip mono">${outage.id}</span></td>
       <td><span class="pill ${outage.is_active ? 'hot' : 'on'}">${outage.is_active ? 'Активно' : 'Восстановлено'}</span></td>
       <td class="td-addr">${hl(outage.address, state.q)}</td>
-      <td><span class="pill category-${esc(outage.type)}">${TYPE[outage.type] || esc(outage.type)}</span>${(() => { const d = isImprovement ? (Number(outage.pipe_insulation) === 1 ? 'Изоляция труб' : '') : (DETAIL[outage.detail_type] || ''); return d ? ` <small>${esc(d)}</small>` : ''; })()}</td>
+      <td><span class="pill category-${esc(outage.type)}">${TYPE[outage.type] || esc(outage.type)}</span>${(() => {
+        let d = '';
+        if (isImprovement) {
+          d = Number(outage.pipe_insulation) === 1 ? 'Изоляция труб' : '';
+        } else if (outage.type === 'shutdown') {
+          d = outage.detail_type === 'supply_without_circulation' ? 'Подача без циркуляции' : 'Полное отключение';
+        } else if (outage.type === 'damage') {
+          d = outage.detail_type === 'damage_without_shutdown'
+            ? 'Повреждение без отключения'
+            : (outage.detail_type === 'supply_without_circulation' ? 'Подача без циркуляции' : 'Полное отключение');
+        } else {
+          d = DETAIL[outage.detail_type] || '';
+        }
+        return d ? ` <small>${esc(d)}</small>` : '';
+      })()}</td>
       <td>${outage.reason ? hl(outage.reason, state.q) : '—'}</td>
       <td class="mono sm">${Number(outage.mkd_count || 0)}</td>
       <td class="mono sm">${Number(outage.social_count || 0)}</td>

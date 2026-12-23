@@ -184,9 +184,18 @@ function archiveTypeInfo(entry) {
     };
   }
   const type = ['shutdown', 'damage', 'improvement'].includes(record.type) ? record.type : 'shutdown';
-  const detail = type === 'improvement'
-    ? (Number(record.pipe_insulation) === 1 ? 'Изоляция труб' : '')
-    : (OUTAGE_DETAIL[record.detail_type] || '');
+  let detail = '';
+  if (type === 'improvement') {
+    detail = Number(record.pipe_insulation) === 1 ? 'Изоляция труб' : '';
+  } else if (type === 'shutdown') {
+    detail = record.detail_type === 'supply_without_circulation' ? 'Подача без циркуляции' : 'Полное отключение';
+  } else if (type === 'damage') {
+    detail = record.detail_type === 'damage_without_shutdown'
+      ? 'Повреждение без отключения'
+      : (record.detail_type === 'supply_without_circulation' ? 'Подача без циркуляции' : 'Полное отключение');
+  } else {
+    detail = OUTAGE_DETAIL[record.detail_type] || '';
+  }
   return {
     label: OUTAGE_TYPE[type],
     cls: `category-${type}`,

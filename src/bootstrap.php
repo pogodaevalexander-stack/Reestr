@@ -195,11 +195,15 @@ function get_stats(): array
         'outages_mkd' => (int)$outageCounts['mkd'],
         'outages_social' => (int)$outageCounts['social'],
         'outages_other' => (int)$outageCounts['other'],
-        'appeals_in_work' => (int)$pdo->query("SELECT COUNT(*) FROM appeals WHERE status = 'in_work'")->fetchColumn(),
+                'appeals_in_work' => (int)$pdo->query("SELECT COUNT(*) FROM appeals WHERE status = 'in_work'")->fetchColumn(),
+        'appeals_total' => (int)$pdo->query("SELECT COUNT(*) FROM appeals")->fetchColumn(),
         // Активные благоустройства — для бейджа в боковой панели.
         // Считаем по house_id, как и отключения, — чтобы число значило
         // «сколько адресов в работе», а не «сколько записей».
         'improvements' => (int)$pdo->query("SELECT COUNT(DISTINCT house_id) FROM outages WHERE is_active = 1 AND type = 'improvement'")->fetchColumn(),
+        'improvements_total' => (int)$pdo->query("SELECT COUNT(*) FROM outages WHERE type = 'improvement'")->fetchColumn(),
+        'pipe_insulation' => (int)$pdo->query("SELECT COUNT(*) FROM outages WHERE type = 'improvement' AND pipe_insulation = 1")->fetchColumn(),
+        'outages_total' => (int)$pdo->query("SELECT COUNT(*) FROM outages WHERE type IN ('shutdown','damage')")->fetchColumn(),
     ];
 }
 

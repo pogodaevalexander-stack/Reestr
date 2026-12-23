@@ -71,7 +71,7 @@ require __DIR__ . '/partials/head.php';
         <span class="field-label">Изоляция труб</span>
         <label class="check-inline" for="of-pipe-insulation">
           <input type="checkbox" id="of-pipe-insulation" value="1">
-          <span>Изоляция труб установлена</span>
+          <span>Изоляция труб</span>
         </label>
       </div>
       <label class="field">
