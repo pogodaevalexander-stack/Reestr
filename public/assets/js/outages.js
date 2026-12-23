@@ -200,11 +200,15 @@ function renderOutages(rows) {
         if (isImprovement) {
           d = Number(outage.pipe_insulation) === 1 ? 'Изоляция труб' : '';
         } else if (outage.type === 'shutdown') {
-          d = outage.detail_type === 'supply_without_circulation' ? 'Подача без циркуляции' : 'Полное отключение';
+          // «Полное отключение» и «Подача без циркуляции» — только под «Отключение»
+          d = outage.detail_type === 'supply_without_circulation'
+            ? 'Подача без циркуляции'
+            : 'Полное отключениеㅤㅤㅤㅤㅤ';
         } else if (outage.type === 'damage') {
+          // У повреждения — только «Повреждение без отключения», без полного отключения/подачи без циркуляции
           d = outage.detail_type === 'damage_without_shutdown'
             ? 'Повреждение без отключения'
-            : (outage.detail_type === 'supply_without_circulation' ? 'Подача без циркуляции' : 'Полное отключение');
+            : '';
         } else {
           d = DETAIL[outage.detail_type] || '';
         }
