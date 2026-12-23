@@ -21,7 +21,7 @@ $pageScript  = $pageScript ?? '';
 <script>
 window.APP = {
   base: <?= json_encode(BASE) ?>,
-  hasYandex: <?= (YANDEX_GEOCODER_KEY !== '') ? 'true' : 'false' ?>,
+  hasYandex: <?= (YANDEX_MAPS_KEY !== '') ? 'true' : 'false' ?>,
   readOnly: <?= ($currentUser['role'] ?? '') === 'user' ? 'true' : 'false' ?>
 };
 </script>

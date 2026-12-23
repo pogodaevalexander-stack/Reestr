@@ -117,7 +117,39 @@ async function loadBadges() {
   } catch (_) { /* бейджи не критичны */ }
 }
 
-/* ---------- подсказка адресов через Яндекс.Геокодер ----------
+/* ---------- геокодирование в браузере через JS API Яндекс.Карт ----------
+   Не требует исходящих HTTPS-запросов с сервера: запрос уходит
+   напрямую из браузера по уже загруженному ключу YANDEX_MAPS_KEY. */
+async function yandexGeocode(q) {
+  if (typeof ymaps === 'undefined' || !window.APP?.hasYandex || !window.YMAPS?.bounds) return [];
+  try {
+    await new Promise((resolve) => ymaps.ready(resolve));
+    const [[south, west], [north, east]] = window.YMAPS.bounds;
+    const res = await ymaps.geocode('Омская область, ' + q, {
+      boundedBy: window.YMAPS.bounds,
+      strictBounds: true,
+      results: 6,
+    });
+
+    const items = [];
+    res.geoObjects.each((obj) => {
+      const text = typeof obj.getAddressLine === 'function' ? obj.getAddressLine() : '';
+      const pos  = obj.geometry?.getCoordinates?.();
+      if (!text || !Array.isArray(pos) || pos.length < 2) return;
+      const lat = Number(pos[0]);
+      const lng = Number(pos[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+      if (lat < south || lat > north || lng < west || lng > east) return;
+      items.push({ text, lat, lng });
+    });
+    return items;
+  } catch (err) {
+    console.warn('AddressSuggest: ymaps.geocode failed:', err?.message || err);
+    return [];
+  }
+}
+
+/* ---------- подсказка адресов: своя база домов + Яндекс.Карты ----------
    Ожидает разметку .sg-wrap:
    <input class="sg-input"> <input class="sg-lat"> <input class="sg-lng">
    <span class="sg-badge"> <ul class="sg-list">   */
@@ -131,31 +163,35 @@ class AddressSuggest {
     this.badge = this.wrap && this.wrap.querySelector('.sg-badge');
     this.items = [];
     this.idx   = -1;
+    this.seq   = 0;
     if (!this.list) return;
 
     const run = debounce(async (q) => {
-      if (!q || q.length < 3) { this.hide(); return; }
+      if (!q || q.length < 3) { this.seq++; this.hide(); return; }
+      const seq = ++this.seq;
       try {
-        // Запросы идут независимо: падение houses не должно убивать geocode.
-        const requests = [api({ action: 'houses', op: 'list', q })];
-        if (window.APP?.hasYandex) requests.push(api({ action: 'geocode', q }));
-        const results = await Promise.allSettled(requests);
+        // Запросы идут независимо: падение houses не должно убивать подсказки Яндекса.
+        const results = await Promise.allSettled([
+          api({ action: 'houses', op: 'list', q }),
+          yandexGeocode(q),
+        ]);
+        if (seq !== this.seq) return; // ответ устарел, пользователь уже изменил запрос
 
-        const housesResult   = results[0];
-        const geocodeResult  = results[1];
+        const housesResult = results[0];
+        const geocodeResult = results[1];
 
         const localItems = (housesResult && housesResult.status === 'fulfilled' && Array.isArray(housesResult.value.data))
           ? housesResult.value.data.map((house) => ({ text: house.address, lat: house.lat, lng: house.lng }))
           : [];
-        const remoteItems = (geocodeResult && geocodeResult.status === 'fulfilled' && Array.isArray(geocodeResult.value.data))
-          ? geocodeResult.value.data
+        const remoteItems = (geocodeResult && geocodeResult.status === 'fulfilled' && Array.isArray(geocodeResult.value))
+          ? geocodeResult.value
           : [];
 
         if (housesResult && housesResult.status === 'rejected') {
           console.warn('AddressSuggest: houses request failed:', housesResult.reason?.message || housesResult.reason);
         }
         if (geocodeResult && geocodeResult.status === 'rejected') {
-          console.warn('AddressSuggest: geocode request failed:', geocodeResult.reason?.message || geocodeResult.reason);
+          console.warn('AddressSuggest: ymaps.geocode request failed:', geocodeResult.reason?.message || geocodeResult.reason);
         }
 
         const unique = new Map();
@@ -169,7 +205,7 @@ class AddressSuggest {
         this.render();
       } catch (err) {
         console.error('AddressSuggest error:', err);
-        this.hide();
+        if (seq === this.seq) this.hide();
       }
     }, 300);
 
