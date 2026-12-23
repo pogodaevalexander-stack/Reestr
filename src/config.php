@@ -12,7 +12,7 @@ return [
     ],
     // Создайте отдельные ключи JavaScript API и HTTP Геокодера:
     // https://yandex.ru/maps-api/console/
-    'yandex_maps_api_key'     => '76d84887-204c-4c2c-bc82-b0b1bbe77288',
+    'yandex_maps_api_key'     => 'c3256984-03a4-4c60-b80d-e299efbce82d',
     'yandex_geocoder_api_key' => 'c3256984-03a4-4c60-b80d-e299efbce82d',
     // Карта и геопоиск ограничены Омской областью. Координаты: [широта, долгота].
     'map_center' => [55.5, 73.3],
