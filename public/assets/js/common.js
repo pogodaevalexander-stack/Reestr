@@ -417,7 +417,32 @@ function initTableSorting() {
   });
 }
 
+function applyTheme(theme) {
+  const t = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('reestr-theme', t); } catch (_) {}
+  const btn = $('#theme-toggle');
+  if (btn) {
+    const dark = t === 'dark';
+    btn.textContent = dark ? 'Светлая тема' : 'Тёмная тема';
+    btn.setAttribute('aria-pressed', String(dark));
+    btn.title = dark ? 'Переключить на светлую тему' : 'Переключить на тёмную тему';
+  }
+  document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: t } }));
+}
+
+function initThemeToggle() {
+  const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  applyTheme(current);
+  const btn = $('#theme-toggle');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  initThemeToggle();
   startClock();
   setupPageRefresh();
   loadBadges();

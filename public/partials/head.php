@@ -15,6 +15,19 @@ $pageScript  = $pageScript ?? '';
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@500;700;900&display=swap" rel="stylesheet">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('reestr-theme');
+    if (t !== 'dark' && t !== 'light') {
+      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    document.documentElement.dataset.theme = t;
+  } catch (e) {
+    document.documentElement.dataset.theme = 'light';
+  }
+})();
+</script>
 <link rel="stylesheet" href="<?= BASE ?>/assets/css/app.css?v=<?= (int)filemtime(__DIR__ . '/../assets/css/app.css') ?>">
 
 <!-- === ДОБАВЛЕНО: общий объект window.APP для JS === -->
@@ -97,6 +110,7 @@ window.APP = {
         <span class="user-chip"><?= e($currentUser['full_name'] !== '' ? $currentUser['full_name'] : $currentUser['login']) ?> · <?= e($currentUser['login']) ?> · <?= ['admin' => 'Администратор', 'user' => 'Пользователь'][$currentUser['role'] ?? ''] ?? 'Оператор' ?></span>
         <a class="logout-link" href="<?= BASE ?>/logout.php">Выход</a>
       <?php endif; ?>
+      <button type="button" class="btn ghost sm theme-toggle" id="theme-toggle" title="Переключить тему" aria-label="Переключить тему" aria-pressed="false">Тёмная тема</button>
       <div class="refresh-controls" aria-label="Обновление страницы">
         <label class="sr-only" for="auto-refresh">Автообновление страницы</label>
         <select id="auto-refresh" title="Интервал автообновления">

@@ -28,6 +28,9 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('resize', debounce(() => {
     if (state.monthlyStats) renderMonthlyChart(state.monthlyStats);
   }, 120));
+  document.addEventListener('themechange', () => {
+    if (state.monthlyStats) renderMonthlyChart(state.monthlyStats);
+  });
 });
 
 /* ---------- статистика ---------- */
@@ -73,6 +76,9 @@ function drawMonthlyChart(canvas, rows, key, color, max) {
   canvas.height = height * ratio;
   const context = canvas.getContext('2d');
   context.scale(ratio, ratio);
+  const styles = getComputedStyle(document.documentElement);
+  const gridColor = styles.getPropertyValue('--chart-grid').trim() || '#ececef';
+  const labelColor = styles.getPropertyValue('--chart-label').trim() || '#6d6d76';
   const pad = { top: 12, right: 12, bottom: 28, left: 34 };
   const plotWidth = width - pad.left - pad.right;
   const plotHeight = height - pad.top - pad.bottom;
@@ -82,9 +88,9 @@ function drawMonthlyChart(canvas, rows, key, color, max) {
   for (let tick = 0; tick <= 4; tick++) {
     const value = Math.ceil(max * (4 - tick) / 4);
     const y = pad.top + plotHeight * tick / 4;
-    context.strokeStyle = '#ececef';
+    context.strokeStyle = gridColor;
     context.beginPath(); context.moveTo(pad.left, y); context.lineTo(width - pad.right, y); context.stroke();
-    context.fillStyle = '#6d6d76'; context.fillText(String(value), pad.left - 7, y);
+    context.fillStyle = labelColor; context.fillText(String(value), pad.left - 7, y);
   }
   const step = plotWidth / Math.max(1, rows.length - 1);
   context.beginPath();
@@ -97,7 +103,7 @@ function drawMonthlyChart(canvas, rows, key, color, max) {
   rows.forEach((row, index) => {
     if (index % 5 !== 0 && index !== rows.length - 1) return;
     const x = pad.left + index * step;
-    context.fillStyle = '#6d6d76'; context.textAlign = 'center'; context.textBaseline = 'top';
+    context.fillStyle = labelColor; context.textAlign = 'center'; context.textBaseline = 'top';
     context.fillText(String(row.day), x, height - pad.bottom + 8);
   });
 }

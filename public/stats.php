@@ -23,11 +23,11 @@ require __DIR__ . '/partials/head.php';
         </div>
       </div>
     </div>
-    <div class="kpi-grid" style="margin-bottom:16px">
-      <div class="kpi"><div class="kpi-label">Обращения</div><div class="kpi-value" id="st-appeals">—</div></div>
-      <div class="kpi"><div class="kpi-label">Отключения</div><div class="kpi-value" id="st-outages">—</div></div>
-      <div class="kpi"><div class="kpi-label">Благоустройство</div><div class="kpi-value" id="st-improvements">—</div></div>
-      <div class="kpi"><div class="kpi-label">Изоляция труб</div><div class="kpi-value" id="st-insulation">—</div></div>
+    <div class="stats stats-kpi">
+      <div class="stat" style="--c:var(--amber)"><p class="stat-label">Обращения</p><b class="stat-num" id="st-appeals">—</b></div>
+      <div class="stat" style="--c:var(--red)"><p class="stat-label">Отключения</p><b class="stat-num" id="st-outages">—</b></div>
+      <div class="stat" style="--c:var(--ok)"><p class="stat-label">Благоустройство</p><b class="stat-num" id="st-improvements">—</b></div>
+      <div class="stat" style="--c:var(--orange)"><p class="stat-label">Изоляция труб</p><b class="stat-num" id="st-insulation">—</b></div>
     </div>
   </section>
 
