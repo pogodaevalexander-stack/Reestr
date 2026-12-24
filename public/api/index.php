@@ -56,43 +56,79 @@ try {
                 'bbox' => "$west,$south~$east,$north",
                 'geocode' => 'Омская область, ' . $query,
             ], '', '&');
-            $context = stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]);
-            $response = @file_get_contents($url, false, $context);
-            $decoded = is_string($response) ? json_decode($response, true) : null;
-            if (!is_array($decoded)) {
-                $detail = '';
-                $lastErr = error_get_last()['message'] ?? '';
-                if ($lastErr !== '') {
-                    $detail = (string)preg_replace('/([?&]apikey=)[^&\s]+/i', '$1***', $lastErr);
-                } elseif (isset($http_response_header[0])) {
-                    $detail = (string)$http_response_header[0];
-                }
 
-                if (function_exists('curl_init')) {
-                    $ch = curl_init($url);
-                    curl_setopt_array($ch, [
-                        CURLOPT_RETURNTRANSFER => true,
-                        CURLOPT_TIMEOUT => 8,
-                        CURLOPT_CONNECTTIMEOUT => 5,
-                        CURLOPT_HTTPHEADER => ['Accept: application/json'],
-                    ]);
-                    $curlResponse = curl_exec($ch);
-                    $curlErr = curl_error($ch);
-                    $curlCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                    curl_close($ch);
-                    $curlDecoded = is_string($curlResponse) ? json_decode($curlResponse, true) : null;
-                    if (is_array($curlDecoded)) {
-                        $decoded = $curlDecoded;
-                        $response = $curlResponse;
-                    } else {
-                        $curlDetail = $curlErr !== '' ? $curlErr : ('HTTP ' . $curlCode);
-                        $detail = trim($detail . '; curl: ' . (string)preg_replace('/([?&]apikey=)[^&\s]+/i', '$1***', $curlDetail), '; ');
+            $caFile = __DIR__ . '/../../src/cacert.pem';
+            $decoded = null;
+            $detail = '';
+
+            if (function_exists('curl_init')) {
+                $ch = curl_init($url);
+                $curlOptions = [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => 8,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_MAXREDIRS => 3,
+                    CURLOPT_USERAGENT => 'Reestr/1.0',
+                    CURLOPT_HTTPHEADER => ['Accept: application/json'],
+                ];
+                if (is_file($caFile)) {
+                    $curlOptions[CURLOPT_CAINFO] = $caFile;
+                }
+                curl_setopt_array($ch, $curlOptions);
+                $curlResponse = curl_exec($ch);
+                $curlError = curl_error($ch);
+                $curlCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                $decoded = is_string($curlResponse) ? json_decode($curlResponse, true) : null;
+                if (!is_array($decoded)) {
+                    $detail = $curlError !== '' ? $curlError : ('HTTP ' . $curlCode);
+                    if (is_string($curlResponse) && trim($curlResponse) !== '') {
+                        $snippet = trim((string)preg_replace('/\s+/', ' ', strip_tags($curlResponse)));
+                        if ($snippet !== '') {
+                            $detail .= '; ответ: ' . mb_substr($snippet, 0, 180);
+                        }
                     }
                 }
-
-                if (!is_array($decoded)) {
-                    fail('Не удалось получить ответ от Геокодера Яндекса. ' . ($detail !== '' ? ('Причина: ' . $detail) : 'Проверьте ключ и подключение.'), 502);
+            } else {
+                $contextOptions = [
+                    'http' => [
+                        'timeout' => 8,
+                        'ignore_errors' => true,
+                        'header' => "Accept: application/json\r\nUser-Agent: Reestr/1.0\r\n",
+                    ],
+                ];
+                if (is_file($caFile)) {
+                    $contextOptions['ssl'] = [
+                        'verify_peer' => true,
+                        'verify_peer_name' => true,
+                        'cafile' => $caFile,
+                    ];
                 }
+                error_clear_last();
+                $streamResponse = @file_get_contents($url, false, stream_context_create($contextOptions));
+                $decoded = is_string($streamResponse) ? json_decode($streamResponse, true) : null;
+                if (!is_array($decoded)) {
+                    $lastErr = error_get_last()['message'] ?? '';
+                    $detail = $lastErr !== '' ? (string)$lastErr : (string)($http_response_header[0] ?? '');
+                    if (is_string($streamResponse) && trim($streamResponse) !== '') {
+                        $snippet = trim((string)preg_replace('/\s+/', ' ', strip_tags($streamResponse)));
+                        if ($snippet !== '') {
+                            $detail .= '; ответ: ' . mb_substr($snippet, 0, 180);
+                        }
+                    }
+                }
+            }
+
+            if (!is_array($decoded)) {
+                $detail = (string)preg_replace('/([?&]apikey=)[^&\s]+/i', '$1***', $detail);
+                fail('Не удалось получить ответ от Геокодера Яндекса. ' . ($detail !== '' ? ('Причина: ' . $detail) : 'Проверьте ключ и подключение.'), 502);
+            }
+            if (isset($decoded['error'])) {
+                $apiError = is_scalar($decoded['error'])
+                    ? (string)$decoded['error']
+                    : (string)json_encode($decoded['error'], JSON_UNESCAPED_UNICODE);
+                fail('Геокодер Яндекса отклонил запрос: ' . $apiError, 502);
             }
 
             $members = $decoded['response']['GeoObjectCollection']['featureMember'] ?? [];
