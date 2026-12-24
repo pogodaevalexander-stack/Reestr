@@ -129,16 +129,59 @@ async function loadBadges() {
   } catch (_) { /* бейджи не критичны */ }
 }
 
-/* ---------- геокодирование через серверный HTTP Геокодер ----------
-   Запрос идёт в наш api?action=geocode, а не из браузера напрямую в JS API.
-   Сервер использует отдельный ключ YANDEX_GEOCODER_KEY и сам ограничивает
-   выдачу границами MAP_BOUNDS. */
+/* ---------- геокодирование через HTTP Геокодер Яндекса ----------
+   Основной путь — прямой запрос из браузера (сервер может не иметь
+   доступа в интернет). Если он не удался, пробуем серверный api?action=geocode. */
+function parseGeocodeResponse(decoded, bounds) {
+  const members = decoded?.response?.GeoObjectCollection?.featureMember;
+  if (!Array.isArray(members)) return [];
+  const [[south, west], [north, east]] = bounds || [];
+  const items = [];
+  members.forEach((member) => {
+    const object = member?.GeoObject || {};
+    const text = object?.metaDataProperty?.GeocoderMetaData?.text || '';
+    const pos = String(object?.Point?.pos || '').trim().split(/\s+/);
+    if (!text || pos.length !== 2 || !Number.isFinite(Number(pos[0])) || !Number.isFinite(Number(pos[1]))) return;
+    const lng = Number(pos[0]);
+    const lat = Number(pos[1]);
+    if (Number.isFinite(south) && (lat < south || lat > north || lng < west || lng > east)) return;
+    items.push({ text, lat, lng });
+  });
+  return items;
+}
+
+async function geocodeDirect(q) {
+  const key = window.APP?.geocoderKey;
+  const bounds = window.YMAPS?.bounds;
+  if (!key || !Array.isArray(bounds) || bounds.length !== 2) return [];
+  const [[south, west], [north, east]] = bounds;
+  const params = new URLSearchParams({
+    apikey: key,
+    format: 'json',
+    lang: 'ru_RU',
+    results: '6',
+    rspn: '1',
+    bbox: `${west},${south}~${east},${north}`,
+    geocode: 'Омская область, ' + q,
+  });
+  const response = await fetch('https://geocode-maps.yandex.ru/v1/?' + params.toString(), {
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return parseGeocodeResponse(await response.json(), bounds);
+}
+
 async function yandexGeocode(q) {
+  try {
+    return await geocodeDirect(q);
+  } catch (directErr) {
+    console.warn('AddressSuggest: direct geocode failed:', directErr?.message || directErr);
+  }
   try {
     const res = await api({ action: 'geocode', q });
     return Array.isArray(res.data) ? res.data : [];
   } catch (err) {
-    console.warn('AddressSuggest: geocode request failed:', err?.message || err);
+    console.warn('AddressSuggest: server geocode failed:', err?.message || err);
     return [];
   }
 }
