@@ -105,15 +105,27 @@ function startClock() {
 }
 
 /* ---------- бейджи активных отключений / благоустройств / звонков в меню ---------- */
+function setNavBadge(id, count) {
+  const badge = $(id);
+  if (!badge) return;
+  const num = Number(count) || 0;
+  badge.textContent = num;
+  badge.hidden = !num;
+  const label = badge.closest('.nav-item')?.querySelector('.nav-label');
+  if (label && label.dataset.short) {
+    if (!label.dataset.full) label.dataset.full = label.textContent;
+    const compact = num >= 1000;
+    label.textContent = compact ? label.dataset.short : label.dataset.full;
+    label.title = compact ? label.dataset.full : '';
+  }
+}
+
 async function loadBadges() {
   try {
     const d  = (await api({ action: 'stats' })).data;
-    const b1 = $('#badge-outages');
-    const b2 = $('#badge-calls');
-    const b3 = $('#badge-improvements');
-    if (b1) { b1.textContent = d.outages;         b1.hidden = !d.outages; }
-    if (b2) { b2.textContent = d.appeals_in_work; b2.hidden = !d.appeals_in_work; }
-    if (b3) { b3.textContent = d.improvements;    b3.hidden = !d.improvements; }
+    setNavBadge('#badge-outages', d.outages);
+    setNavBadge('#badge-calls', d.appeals_in_work);
+    setNavBadge('#badge-improvements', d.improvements);
   } catch (_) { /* бейджи не критичны */ }
 }
 

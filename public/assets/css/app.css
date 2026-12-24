@@ -144,11 +144,19 @@ body[data-page="main"] a:focus {
 .nav { display: flex; flex-direction: column; gap: 4px; }
 .nav-item {
   position: relative; display: flex; align-items: center; gap: 11px;
+  min-width: 0;
   padding: 11px 12px; border-radius: 11px; color: #a7a8b2; text-decoration: none;
   font-weight: 600; font-size: 14px;
   transition: background .18s, color .18s, transform .18s;
 }
 .nav-item svg { flex: none; opacity: .8; }
+.nav-item > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .nav-item:hover { background: rgba(255,255,255,.07); color: #fff; transform: translateX(2px); }
 .nav-item.is-active { background: linear-gradient(90deg, rgba(215,25,32,.30), rgba(215,25,32,.10)); color: #fff; }
 .nav-item.is-active::before {
@@ -156,8 +164,10 @@ body[data-page="main"] a:focus {
   border-radius: 0 4px 4px 0; background: var(--red); box-shadow: 0 0 12px rgba(215,25,32,.8);
 }
 .nav-badge {
+  flex: 0 0 auto;
   margin-left: auto; min-width: 22px; padding: 2px 7px; border-radius: 99px;
-  background: var(--red); color: #fff; font: 700 11px var(--font-mono); text-align: center;
+  background: var(--red); color: #fff; font: 700 11px var(--font-mono);
+  font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap;
 }
 .nav-badge.teal { background: var(--teal); }
 .nav-badge.orange { background: var(--orange); }
@@ -313,11 +323,12 @@ body[data-page="admin_audit"] .panel { position: relative; z-index: 10; overflow
 .mbal-tag {
   display: flex; align-items: baseline; gap: 6px;
   max-width: 100%;
-  font-size: 11px; font-weight: 700;
+  font-size: 11px; font-weight: 700; line-height: 1.35;
   padding: 2px 9px; border-radius: 99px;
   color: #fff; background: var(--c, var(--blue));
 }
 .mbal-tag-label {
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

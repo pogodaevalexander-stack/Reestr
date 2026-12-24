@@ -125,7 +125,7 @@ function timeMs(value) {
 /* Подпись типа: при числе >= 1000 длинное слово сокращается */
 function typeLabel(type, count) {
   const t = TYPE[type] || TYPE.shutdown;
-  return (count >= 1000) ? t.short : t.label;
+  return (Number(count) >= 1000) ? t.short : t.label;
 }
 
 /* Тег: подпись слева (ellipsis), число справа (tabular-nums, прижато вправо) */
@@ -199,7 +199,6 @@ async function initMap() {
     const cCall = new ymaps.GeoObjectCollection();
     let noCoords = 0;
     let outsideOmsk = 0;
-    const typeCounts = { shutdown: 0, damage: 0, improvement: 0 };
 
     data.outages.forEach((o) => {
       const start = timeMs(o.actual_start);
@@ -209,7 +208,6 @@ async function initMap() {
       if (o.lat == null || o.lng == null) { noCoords++; return; }
       if (!isInBounds(Number(o.lat), Number(o.lng))) { outsideOmsk++; return; }
       const typeKey = o.type === 'damage' ? 'damage' : (o.type === 'improvement' ? 'improvement' : 'shutdown');
-      typeCounts[typeKey]++;
       const t = TYPE[typeKey];
       const collection = typeKey === 'damage' ? cDamage
         : (typeKey === 'improvement' ? cImprovement : cShutdown);
@@ -218,7 +216,7 @@ async function initMap() {
       // который раньше ломал flex-выравнивание в «Благоустройстве».
       const insulation = (typeKey === 'improvement' && Number(o.pipe_insulation) === 1)
         ? ' · Изоляция труб' : '';
-      const labelText = typeLabel(typeKey, typeCounts[typeKey]) + ' · отключено' + insulation;
+      const labelText = typeLabel(typeKey, o.id) + ' · отключено' + insulation;
 
       collection.add(mk(o, t.color,
         `<div class="mbal">`
@@ -246,8 +244,8 @@ async function initMap() {
     });
 
     const hotGroups = [...groups.values()].filter((g) => g.calls > 3);
-    hotGroups.forEach((g, i) => {
-      const callLabel = (i + 1 >= 1000 ? CALL_SHORT : CALL_LABEL) + ' · звонков:';
+    hotGroups.forEach((g) => {
+      const callLabel = (g.calls >= 1000 ? CALL_SHORT : CALL_LABEL) + ' · звонков:';
       cCall.add(mk(
         { lat: g.lat, lng: g.lng, address: g.address },
         CALL_COLOR,
