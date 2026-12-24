@@ -117,39 +117,21 @@ async function loadBadges() {
   } catch (_) { /* бейджи не критичны */ }
 }
 
-/* ---------- геокодирование в браузере через JS API Яндекс.Карт ----------
-   Не требует исходящих HTTPS-запросов с сервера: запрос уходит
-   напрямую из браузера по уже загруженному ключу YANDEX_MAPS_KEY. */
+/* ---------- геокодирование через серверный HTTP Геокодер ----------
+   Запрос идёт в наш api?action=geocode, а не из браузера напрямую в JS API.
+   Сервер использует отдельный ключ YANDEX_GEOCODER_KEY и сам ограничивает
+   выдачу границами MAP_BOUNDS. */
 async function yandexGeocode(q) {
-  if (typeof ymaps === 'undefined' || !window.APP?.hasYandex || !window.YMAPS?.bounds) return [];
   try {
-    await new Promise((resolve) => ymaps.ready(resolve));
-    const [[south, west], [north, east]] = window.YMAPS.bounds;
-    const res = await ymaps.geocode('Омская область, ' + q, {
-      boundedBy: window.YMAPS.bounds,
-      strictBounds: true,
-      results: 6,
-    });
-
-    const items = [];
-    res.geoObjects.each((obj) => {
-      const text = typeof obj.getAddressLine === 'function' ? obj.getAddressLine() : '';
-      const pos  = obj.geometry?.getCoordinates?.();
-      if (!text || !Array.isArray(pos) || pos.length < 2) return;
-      const lat = Number(pos[0]);
-      const lng = Number(pos[1]);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-      if (lat < south || lat > north || lng < west || lng > east) return;
-      items.push({ text, lat, lng });
-    });
-    return items;
+    const res = await api({ action: 'geocode', q });
+    return Array.isArray(res.data) ? res.data : [];
   } catch (err) {
-    console.warn('AddressSuggest: ymaps.geocode failed:', err?.message || err);
+    console.warn('AddressSuggest: geocode request failed:', err?.message || err);
     return [];
   }
 }
 
-/* ---------- подсказка адресов: своя база домов + Яндекс.Карты ----------
+/* ---------- подсказка адресов: своя база домов + HTTP Геокодер ----------
    Ожидает разметку .sg-wrap:
    <input class="sg-input"> <input class="sg-lat"> <input class="sg-lng">
    <span class="sg-badge"> <ul class="sg-list">   */
@@ -170,7 +152,7 @@ class AddressSuggest {
       if (!q || q.length < 3) { this.seq++; this.hide(); return; }
       const seq = ++this.seq;
       try {
-        // Запросы идут независимо: падение houses не должно убивать подсказки Яндекса.
+        // Запросы идут независимо: падение houses не должно убивать подсказки геокодера.
         const results = await Promise.allSettled([
           api({ action: 'houses', op: 'list', q }),
           yandexGeocode(q),
@@ -191,7 +173,7 @@ class AddressSuggest {
           console.warn('AddressSuggest: houses request failed:', housesResult.reason?.message || housesResult.reason);
         }
         if (geocodeResult && geocodeResult.status === 'rejected') {
-          console.warn('AddressSuggest: ymaps.geocode request failed:', geocodeResult.reason?.message || geocodeResult.reason);
+          console.warn('AddressSuggest: geocode request failed:', geocodeResult.reason?.message || geocodeResult.reason);
         }
 
         const unique = new Map();
