@@ -308,13 +308,29 @@ body[data-page="admin_audit"] .panel { position: relative; z-index: 10; overflow
 .chip:not(.is-on) i { background: #fff; border: 2px solid currentColor; }
 
 .ymaps-balloon { font-family: var(--font-body) !important; }
-.mbal { padding: 2px 4px; max-width: 270px; }
-.mbal b { font-size: 13px; display: block; margin-bottom: 6px; }
+.mbal { padding: 2px 4px; max-width: 270px; display: flex; flex-direction: column; gap: 4px; }
+.mbal b { font-size: 13px; display: block; margin-bottom: 2px; }
 .mbal-tag {
-  display: inline-block; font-size: 11px; font-weight: 700;
-  padding: 2px 9px; border-radius: 99px; color: #fff; background: var(--c, var(--blue));
+  display: flex; align-items: baseline; gap: 6px;
+  max-width: 100%;
+  font-size: 11px; font-weight: 700;
+  padding: 2px 9px; border-radius: 99px;
+  color: #fff; background: var(--c, var(--blue));
 }
-.mbal-id { font-size: 11px; color: var(--muted); display: block; margin-top: 5px; }
+.mbal-tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.mbal-tag-num {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.mbal-id { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
 
 /* список звонков за день */
 .call-list { list-style: none; display: flex; flex-direction: column; flex: 1; max-height: 470px; overflow: auto; padding: 10px 12px; }

@@ -4,11 +4,13 @@
 'use strict';
 
 const TYPE = {
-  shutdown: { label: 'Отключение', color: '#d71920' },
-  damage: { label: 'Повреждение', color: '#f97316' },
-  improvement: { label: 'Благоустройство', color: '#0fb409' },
+  shutdown:    { label: 'Отключение',     short: 'Откл.',   color: '#d71920' },
+  damage:      { label: 'Повреждение',    short: 'Повр.',   color: '#f97316' },
+  improvement: { label: 'Благоустройство', short: 'Благоу…', color: '#0fb409' },
 };
 const CALL_COLOR = '#d71920';
+const CALL_LABEL = 'Обращения';
+const CALL_SHORT = 'Обр.';
 
 const state = { map: null, monthlyStats: null, monthlyMetric: 'appeals' };
 
@@ -120,6 +122,20 @@ function timeMs(value) {
   return Number.isNaN(ms) ? null : ms;
 }
 
+/* Подпись типа: при числе >= 1000 длинное слово сокращается */
+function typeLabel(type, count) {
+  const t = TYPE[type] || TYPE.shutdown;
+  return (count >= 1000) ? t.short : t.label;
+}
+
+/* Тег: подпись слева (ellipsis), число справа (tabular-nums, прижато вправо) */
+function tagHtml(color, label, num) {
+  return `<span class="mbal-tag" style="--c:${color};display:flex;align-items:baseline;gap:6px;max-width:100%">`
+    + `<span class="mbal-tag-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${label}</span>`
+    + `<span class="mbal-tag-num" style="margin-left:auto;flex:0 0 auto;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap">${num}</span>`
+    + `</span>`;
+}
+
 async function initMap() {
   if (typeof ymaps === 'undefined') {
     showFallback('Скрипт Яндекс Карт не загрузился. Проверьте интернет-соединение и корректность ключа API.');
@@ -140,7 +156,6 @@ async function initMap() {
     { controls: ['zoomControl'], restrictMapArea: window.YMAPS.bounds });
   state.map = map;
 
-  // Каждая позиция ползунка — момент, когда на карте что-то изменилось.
   const timeline = [...new Set([
     ...data.outages.flatMap((o) => [sortableTime(o.actual_start), sortableTime(o.closed_at)]),
     ...data.appeals.flatMap((a) => [sortableTime(a.call_at), sortableTime(a.deleted_at)]),
@@ -184,6 +199,7 @@ async function initMap() {
     const cCall = new ymaps.GeoObjectCollection();
     let noCoords = 0;
     let outsideOmsk = 0;
+    const typeCounts = { shutdown: 0, damage: 0, improvement: 0 };
 
     data.outages.forEach((o) => {
       const start = timeMs(o.actual_start);
@@ -192,16 +208,26 @@ async function initMap() {
       if (atMs !== null && end !== null && end <= atMs) return;
       if (o.lat == null || o.lng == null) { noCoords++; return; }
       if (!isInBounds(Number(o.lat), Number(o.lng))) { outsideOmsk++; return; }
-      const t = TYPE[o.type] || TYPE.shutdown;
-      const collection = o.type === 'damage' ? cDamage : (o.type === 'improvement' ? cImprovement : cShutdown);
-      const detailLabel = (o.type === 'improvement' && Number(o.pipe_insulation) === 1) ? ' · Изоляция труб' : '';
+      const typeKey = o.type === 'damage' ? 'damage' : (o.type === 'improvement' ? 'improvement' : 'shutdown');
+      typeCounts[typeKey]++;
+      const t = TYPE[typeKey];
+      const collection = typeKey === 'damage' ? cDamage
+        : (typeKey === 'improvement' ? cImprovement : cShutdown);
+
+      // Вся информация о типе — в одной строке тега, без отдельного mbal-id,
+      // который раньше ломал flex-выравнивание в «Благоустройстве».
+      const insulation = (typeKey === 'improvement' && Number(o.pipe_insulation) === 1)
+        ? ' · Изоляция труб' : '';
+      const labelText = typeLabel(typeKey, typeCounts[typeKey]) + ' · отключено' + insulation;
+
       collection.add(mk(o, t.color,
-        `<div class="mbal"><b>${esc(o.address)}</b>`
-        + `<span class="mbal-tag" style="--c:${t.color}">${t.label} · отключено</span>`
-        + `<span class="mbal-id mono">#${o.id}${o.reason ? ' · ' + esc(o.reason) : ''}</span></div>`));
+        `<div class="mbal">`
+        + `<b>${esc(o.address)}</b>`
+        + tagHtml(t.color, labelText, `#${o.id}`)
+        + (o.reason ? `<span class="mbal-id mono">${esc(o.reason)}</span>` : '')
+        + `</div>`));
     });
 
-    // Обращения: «горячие» адреса (> 3 звонков к выбранному моменту).
     const groups = new Map();
     data.appeals.forEach((a) => {
       const call = timeMs(a.call_at);
@@ -219,15 +245,19 @@ async function initMap() {
       if (!group.last || (call !== null && call > timeMs(group.last.call_at))) group.last = a;
     });
 
-    groups.forEach((g) => {
-      if (g.calls <= 3) return;
+    const hotGroups = [...groups.values()].filter((g) => g.calls > 3);
+    hotGroups.forEach((g, i) => {
+      const callLabel = (i + 1 >= 1000 ? CALL_SHORT : CALL_LABEL) + ' · звонков:';
       cCall.add(mk(
         { lat: g.lat, lng: g.lng, address: g.address },
         CALL_COLOR,
         `<div class="mbal">`
         + `<b>${esc(g.address)}</b>`
-        + `<span class="mbal-tag" style="--c:${CALL_COLOR}">звонков: ${g.calls} · последний ${fmtDT(g.last?.call_at)}</span>`
-        + (g.last?.fio ? `<span class="mbal-id mono">${esc(g.last.fio)}${g.last.phone ? ' · ' + esc(g.last.phone) : ''}</span>` : '')
+        + tagHtml(CALL_COLOR, callLabel, String(g.calls))
+        + `<span class="mbal-id mono">последний ${fmtDT(g.last?.call_at)}`
+        + (g.last?.fio ? ` · ${esc(g.last.fio)}` : '')
+        + (g.last?.phone ? ` · ${esc(g.last.phone)}` : '')
+        + `</span>`
         + `</div>`
       ));
     });
@@ -257,4 +287,3 @@ function showFallback(msg) {
   fb.hidden = false;
   if (msg) { const p = fb.querySelector('p'); if (p) p.textContent = msg; }
 }
-
